@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Khánh Hưng – Sư phạm Toán học</title>
+    <title>Ôn tập các học phần đại cương miễn phí</title>
+    <meta property="og:title" content="Ôn tập các học phần đại cương miễn phí">
+    <meta property="og:description" content="Hệ thống luyện tập 560 câu trắc nghiệm, giáo trình, đáp án hướng dẫn giải và đề thi thử kết thúc học phần.">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -378,14 +380,14 @@
         // ===================================================================
         // 1. CẤU HÌNH FIREBASE DỰ ÁN CỦA BẠN (cac-mon-dai-cuong)
         // ===================================================================
-      const MY_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBWJhLhsWhBUuqXAhV6BfmlM-gB2HuX5fQ",
-  authDomain: "cac-mon-dai-cuong.firebaseapp.com",
-  projectId: "cac-mon-dai-cuong",
-  storageBucket: "cac-mon-dai-cuong.firebasestorage.app",
-  messagingSenderId: "271490732857",
-  appId: "1:271490732857:web:3af4212c8aa4cf28d8cee8"
-};
+        const MY_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBWJhLhsWhBUuqXAhV6BfmlM-gB2HuX5fQ",
+            authDomain: "cac-mon-dai-cuong.firebaseapp.com",
+            projectId: "cac-mon-dai-cuong",
+            storageBucket: "cac-mon-dai-cuong.firebasestorage.app",
+            messagingSenderId: "271490732857",
+            appId: "1:271490732857:web:3af4212c8aa4cf28d8cee8"
+        };
 
         const DEFAULT_ADMIN_PIN_HASH = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
 
@@ -791,7 +793,7 @@
                         .replace(/THI THỬ TỔNG HỢP/gi, "ĐỀ THI THỬ KẾT THÚC HỌC PHẦN")
                         .replace(/ĐỀ THI KẾT THÚC HỌC PHẦN/gi, "ĐỀ THI THỬ KẾT THÚC HỌC PHẦN");
                 }
-                return { ...s, code: updatedCode, description: updatedDesc, mockExam: updatedMock };
+                return { ...s, code: updatedCode, description: updatedDesc, updateNotice: typeof s.updateNotice === "string" ? s.updateNotice : "", mockExam: updatedMock };
             });
             return {
                 updatedAt: raw.updatedAt || Date.now(),
@@ -1199,8 +1201,7 @@
 
                         ${previewUrl ? `
                             <div class="relative w-full h-[70vh] min-h-[450px] rounded-2xl border-2 border-blue-200 bg-slate-900 overflow-hidden shadow-md">
-                                <div class="absolute top-0 right-0 w-16 h-16 z-20 bg-transparent cursor-not-allowed" title="Tính năng mở cửa sổ mới và tải xuống đã bị khóa"></div>
-                                <iframe src="${escapeHTML(previewUrl)}" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin"></iframe>
+                                <iframe src="${escapeHTML(previewUrl)}" class="w-full h-full border-0" allow="autoplay"></iframe>
                             </div>
                         ` : `
                             <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs sm:text-sm text-slate-500">
@@ -1286,6 +1287,15 @@
                                     <span>Thu gọn</span>
                                 </button>
                             </div>
+                            ${(sub.updateNotice || "").trim() ? `
+                                <div class="bg-blue-50/90 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs">
+                                    <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm mb-1.5">
+                                        <i data-lucide="bell-ring" class="w-4 h-4 text-red-600 shrink-0"></i>
+                                        <span>Cập nhật đáp án và hướng dẫn giải</span>
+                                    </div>
+                                    <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(sub.updateNotice)}</div>
+                                </div>
+                            ` : ''}
                             ${chaptersHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Chưa có bài luyện tập nào trong học phần này.</div>'}
                         </div>
 
@@ -3788,6 +3798,26 @@
                         </div>
 
                         ${sub ? `
+                            <div class="bg-white rounded-2xl border border-blue-200 p-4 shadow-xs space-y-2.5">
+                                <div>
+                                    <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+                                        <i data-lucide="bell-ring" class="w-4 h-4 text-red-600"></i>
+                                        <span>Cập nhật đáp án và hướng dẫn giải (Thông tin cập nhật ở Mục 3)</span>
+                                    </h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Nội dung này sẽ hiển thị ngay dưới dòng "Danh sách bài luyện tập & kiểm tra theo chương" để mọi người biết các câu vừa được cập nhật lại. Để trống nếu muốn ẩn.</p>
+                                </div>
+                                <textarea id="subject-update-notice-input" rows="3" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">${escapeHTML(sub.updateNotice || "")}</textarea>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" onclick="clearSubjectUpdateNotice()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                                        Xóa thông báo
+                                    </button>
+                                    <button type="button" onclick="saveSubjectUpdateNotice()" class="px-4 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs transition">
+                                        Lưu thông báo cập nhật
+                                    </button>
+                                </div>
+                            </div>
+
                             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                                 <div class="flex items-center justify-between">
                                     <h3 class="font-extrabold text-sm text-slate-900">
@@ -4286,6 +4316,23 @@
             if (!sub || !sub[fieldKey]) return;
             sub[fieldKey].splice(idx, 1);
             await saveSystemBundleToCloud("Đã xóa tài liệu!");
+            renderApp();
+        }
+
+        async function saveSubjectUpdateNotice() {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            if (!sub) return;
+            const input = document.getElementById("subject-update-notice-input");
+            sub.updateNotice = input ? input.value.trim() : "";
+            await saveSystemBundleToCloud("Đã lưu thông báo cập nhật cho học phần!");
+            renderApp();
+        }
+
+        async function clearSubjectUpdateNotice() {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            if (!sub) return;
+            sub.updateNotice = "";
+            await saveSystemBundleToCloud("Đã xóa thông báo cập nhật!");
             renderApp();
         }
 
@@ -4817,6 +4864,8 @@
             promptCreateNewSubject,
             addSubjectDriveFile,
             removeSubjectDriveFile,
+            saveSubjectUpdateNotice,
+            clearSubjectUpdateNotice,
             saveChapterConfig,
             deleteChapter,
             addMockMatrixRow,
