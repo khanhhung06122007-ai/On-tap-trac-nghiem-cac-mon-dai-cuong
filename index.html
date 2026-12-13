@@ -3286,9 +3286,11 @@
                     let hasColoredHighlight = false;
 
                     runs.forEach(r => {
+                        const brCount = r.getElementsByTagName("w:br").length;
                         const texts = Array.from(r.getElementsByTagName("w:t")).map(t => t.textContent).join("");
+                        if (texts) lineText += texts;
+                        if (brCount > 0) lineText += "\n".repeat(brCount);
                         if (!texts) return;
-                        lineText += texts;
 
                         const rPr = r.getElementsByTagName("w:rPr")[0];
                         if (rPr) {
@@ -3306,7 +3308,10 @@
                         }
                     });
 
-                    const cleanLine = lineText.trim();
+                    const cleanLine = lineText
+                        .replace(/[\u200B-\u200D\uFEFF\u2060]/g, "")
+                        .replace(/\u00A0/g, " ")
+                        .trim();
                     if (!cleanLine) return "";
                     if (hasColoredHighlight && /^[A-Da-d][\.\)\:]/.test(cleanLine)) {
                         return "*" + cleanLine;
@@ -3322,6 +3327,8 @@
             } catch (err) {
                 console.error(err);
                 showToast("Không thể đọc tệp Word này. Hãy thử copy nội dung từ Word và dán vào ô bên dưới.", "error");
+            } finally {
+                if (event.target) event.target.value = "";
             }
         }
 
@@ -3347,7 +3354,7 @@
                 if (blocks.length === 0) return;
 
                 const lines = blocks.map(el => {
-                    const txt = (el.textContent || "").replace(/\u00A0/g, " ").trim();
+                    const txt = (el.textContent || "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").trim();
                     if (!txt) return "";
 
                     let hasColor = false;
@@ -3392,7 +3399,7 @@
                 return;
             }
 
-            const lines = rawText.replace(/\r\n/g, "\n").split("\n");
+            const lines = rawText.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").replace(/\r\n/g, "\n").split("\n");
             const parsedList = [];
             let current = null;
             let stateSection = "question";
