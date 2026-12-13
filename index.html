@@ -693,6 +693,9 @@
             cloudSubmissions: [],
             adminStatsLoaded: false,
             adminShowLinkStats: false,
+            adminShowVisitorList: false,
+            adminVisitorsListLoaded: false,
+            adminVisitorsList: [],
             adminCloudStats: { visitors: 0, totalAttempts: 0, linkCounts: {} }
         };
 
@@ -722,13 +725,29 @@
             if (isEditing) setTimeout(() => nameEl.focus(), 60);
         }
 
-        function recordUniqueVisitorToCloud() {
-            if (!db || localStorage.getItem(LOCAL_KEYS.VISITOR_COUNTED)) return;
-            localStorage.setItem(LOCAL_KEYS.VISITOR_COUNTED, "1");
-            const shardId = "shard_" + Math.floor(Math.random() * 10);
-            setDoc(doc(db, "lt560_stats", shardId), { visitors: increment(1) }, { merge: true }).catch(() => {
-                localStorage.removeItem(LOCAL_KEYS.VISITOR_COUNTED);
-            });
+        function recordUniqueVisitorToCloud(customName = null, customMajor = null) {
+            if (!db) return;
+            const prof = getStudentProfile();
+            const vName = customName !== null ? customName : (prof?.name || "Thí sinh ẩn danh");
+            const vMajor = customMajor !== null ? customMajor : (prof?.major || "");
+            const devId = getOrCreateDeviceId();
+
+            setDoc(doc(db, "lt560_stats", "visitor_" + devId), {
+                isVisitorRecord: true,
+                name: vName,
+                major: vMajor,
+                deviceId: devId,
+                timestamp: Date.now(),
+                timeText: new Date().toLocaleString("vi-VN")
+            }, { merge: true }).catch(() => {});
+
+            if (!localStorage.getItem(LOCAL_KEYS.VISITOR_COUNTED)) {
+                localStorage.setItem(LOCAL_KEYS.VISITOR_COUNTED, "1");
+                const shardId = "shard_" + Math.floor(Math.random() * 10);
+                setDoc(doc(db, "lt560_stats", shardId), { visitors: increment(1) }, { merge: true }).catch(() => {
+                    localStorage.removeItem(LOCAL_KEYS.VISITOR_COUNTED);
+                });
+            }
         }
 
         function saveStudentProfileSubmit(e) {
@@ -736,7 +755,7 @@
             const name = document.getElementById("profile-name-input").value.trim() || "Thí sinh ẩn danh";
             const major = document.getElementById("profile-major-input").value.trim() || "";
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major }));
-            recordUniqueVisitorToCloud();
+            recordUniqueVisitorToCloud(name, major);
             const modal = document.getElementById("welcome-profile-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
@@ -746,7 +765,7 @@
 
         function skipStudentProfile() {
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name: "Thí sinh ẩn danh", major: "" }));
-            recordUniqueVisitorToCloud();
+            recordUniqueVisitorToCloud("Thí sinh ẩn danh", "");
             const modal = document.getElementById("welcome-profile-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
@@ -3406,24 +3425,56 @@
         async function loadAdminCloudStats(force = false) {
             if (!db || (state.adminStatsLoaded && !force)) return;
             try {
-                const snap = await getDocs(collection(db, "lt560_stats"));
+                const shardSnaps = await Promise.all(
+                    Array.from({ length: 10 }, (_, i) => getDoc(doc(db, "lt560_stats", "shard_" + i)))
+                );
                 let visitors = 0;
-                let totalAttempts = 0;
                 const linkCounts = {};
-                snap.forEach(d => {
+                shardSnaps.forEach(d => {
+                    if (!d.exists()) return;
                     const data = d.data() || {};
                     visitors += Number(data.visitors) || 0;
-                    totalAttempts += Number(data.count) || 0;
                     if (data.linkCounts && typeof data.linkCounts === "object") {
                         Object.entries(data.linkCounts).forEach(([k, v]) => {
                             linkCounts[k] = (linkCounts[k] || 0) + (Number(v) || 0);
                         });
                     }
                 });
+                // Tính tổng lượt làm chính xác theo đúng tổng các link hiện có
+                const totalAttempts = state.data.subjects.reduce((sum, s) => {
+                    const mockCount = linkCounts["mock-" + s.id] || 0;
+                    const chapSum = (s.chapters || []).reduce((acc, c) => acc + (linkCounts[c.id] || 0), 0);
+                    return sum + mockCount + chapSum;
+                }, 0);
                 state.adminCloudStats = { visitors, totalAttempts, linkCounts };
                 state.adminStatsLoaded = true;
+                if (state.adminShowVisitorList && force) {
+                    await loadAdminVisitorsList(true);
+                } else if (state.view === "admin") {
+                    renderApp();
+                }
+            } catch (e) {}
+        }
+
+        async function loadAdminVisitorsList(force = false) {
+            if (!db || (state.adminVisitorsListLoaded && !force)) return;
+            try {
+                const snap = await getDocs(query(collection(db, "lt560_stats"), where("isVisitorRecord", "==", true), limit(300)));
+                const list = [];
+                snap.forEach(d => list.push(d.data()));
+                list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                state.adminVisitorsList = list;
+                state.adminVisitorsListLoaded = true;
                 if (state.view === "admin") renderApp();
             } catch (e) {}
+        }
+
+        async function toggleAdminVisitorList() {
+            state.adminShowVisitorList = !state.adminShowVisitorList;
+            renderApp();
+            if (state.adminShowVisitorList && !state.adminVisitorsListLoaded) {
+                await loadAdminVisitorsList(true);
+            }
         }
 
         async function loadCloudSubmissionsOnce(force = false) {
@@ -4412,10 +4463,12 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                        <div onclick="toggleAdminVisitorList()" class="bg-white rounded-2xl border-2 border-blue-200 hover:border-blue-500 p-4 shadow-xs flex items-center justify-between gap-3 cursor-pointer transition">
                             <div>
                                 <div class="text-xs font-extrabold uppercase text-blue-700">Người đã vào trang web</div>
-                                <div class="text-[11px] text-slate-500 mt-0.5">Đã nhập tên hoặc bấm Bỏ qua (Ẩn danh)</div>
+                                <div class="text-[11px] font-bold text-blue-600 mt-0.5">
+                                    ${state.adminShowVisitorList ? 'Thu gọn danh sách người vào ▲' : 'Bấm để xem danh sách tên / ẩn danh ▼'}
+                                </div>
                             </div>
                             <div class="text-2xl sm:text-3xl font-black text-blue-800">${state.adminCloudStats.visitors || 0}</div>
                         </div>
@@ -4429,6 +4482,29 @@
                             <div class="text-2xl sm:text-3xl font-black text-red-600">${state.adminCloudStats.totalAttempts || 0}</div>
                         </div>
                     </div>
+
+                    ${state.adminShowVisitorList ? `
+                        <div class="bg-white rounded-2xl border border-blue-200 p-4 shadow-xs space-y-2.5 screen-enter">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-extrabold text-sm text-slate-900">Danh sách người đã truy cập web (${state.adminVisitorsList.length})</h3>
+                                <button onclick="loadAdminVisitorsList(true)" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Làm mới</button>
+                            </div>
+                            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                                ${state.adminVisitorsList.map((v, idx) => `
+                                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="w-6 h-6 rounded-full ${v.name === 'Thí sinh ẩn danh' ? 'bg-slate-200 text-slate-700' : 'bg-blue-100 text-blue-800'} font-extrabold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                                            <div class="min-w-0">
+                                                <div class="font-extrabold text-slate-900 truncate">${escapeHTML(v.name || 'Thí sinh ẩn danh')}</div>
+                                                <div class="text-[11px] text-slate-500 truncate">${v.major ? escapeHTML(v.major) + ' • ' : ''}<span class="font-mono">${escapeHTML(v.deviceId || '')}</span></div>
+                                            </div>
+                                        </div>
+                                        <span class="text-[11px] text-slate-400 shrink-0">${escapeHTML(v.timeText || '')}</span>
+                                    </div>
+                                `).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? 'Chưa có dữ liệu tên người truy cập mới.' : 'Đang tải danh sách...'}</p>`}
+                            </div>
+                        </div>
+                    ` : ''}
 
                     ${state.adminShowLinkStats ? `
                         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 screen-enter">
@@ -5229,6 +5305,8 @@
             openAdminChapterInspector,
             closeAdminChapterInspector,
             loadAdminCloudStats,
+            loadAdminVisitorsList,
+            toggleAdminVisitorList,
             refreshAdminInspectorData,
             exportChapterSubmissionsCSV,
             openAdminSubmissionDetail,
