@@ -1086,17 +1086,17 @@
                     <div onclick="openSubject('${sub.id}', null)"
                         class="${theme.cardBg} rounded-2xl border-2 ${theme.border} shadow-sm hover:shadow-md transition-colors cursor-pointer overflow-hidden flex flex-col justify-between group">
                         <div>
-                            <div class="bg-gradient-to-r ${theme.gradient} px-5 py-3.5 text-white flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center">
+                            <div class="bg-gradient-to-r ${theme.gradient} px-5 py-3.5 text-white flex items-center justify-between gap-2.5">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
                                         <i data-lucide="${theme.iconName}" class="w-4 h-4"></i>
                                     </span>
-                                    <span class="text-xs font-black tracking-wider uppercase bg-white/20 px-2.5 py-0.5 rounded-lg">
-                                        ${escapeHTML(sub.code || `HP0${idx + 1}`)}
-                                    </span>
+                                    <h3 class="font-black text-base sm:text-lg text-white leading-snug">
+                                        ${escapeHTML(sub.name)}
+                                    </h3>
                                 </div>
-                                <div class="flex items-center gap-2">
-                                    <span class="text-xs font-bold text-white/95 bg-black/15 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-xs font-bold text-white/95 bg-black/15 px-2.5 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap">
                                         <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                                         <span>${chapterCount} chương</span>
                                     </span>
@@ -1104,9 +1104,6 @@
                                 </div>
                             </div>
                             <div class="p-4 sm:p-5 space-y-2.5">
-                                <h3 class="font-black text-base sm:text-lg text-slate-900 group-hover:${theme.accentText} transition-colors">
-                                    ${escapeHTML(sub.name)}
-                                </h3>
                                 <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
                                     ${escapeHTML(sub.description || "Tài liệu giáo trình, hướng dẫn giải và hệ thống luyện trắc nghiệm theo từng chương.")}
                                 </p>
