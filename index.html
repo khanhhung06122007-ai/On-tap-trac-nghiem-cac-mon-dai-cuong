@@ -612,7 +612,7 @@
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
         const APP_BUILD_VERSION = "2026-12-14-v1";
-        const CACHE_TTL_MS = 30 * 60 * 1000;
+        const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
             CACHE_TIME: "lt560_system_data_cache_ts_v2",
@@ -622,7 +622,8 @@
             ADMIN_PIN: "lt560_admin_pin_v2",
             ADMIN_SESSION: "lt560_admin_unlocked_v2",
             VISITOR_COUNTED: "lt560_visitor_counted_v1",
-            STUDY_PROGRESS: "lt560_study_progress_v1"
+            STUDY_PROGRESS: "lt560_study_progress_v1",
+            CHUNK_MANIFEST: "lt560_chunk_manifest_v1"
         };
 
         function loadStudyProgress() {
@@ -883,13 +884,14 @@
                     const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
                     const remoteUpdatedAt = metaSnap.exists() ? (metaSnap.data().updatedAt || 0) : 0;
 
+                    const remoteMeta = metaSnap.exists() ? (metaSnap.data() || {}) : null;
                     if (hasLocalCache && remoteUpdatedAt && remoteUpdatedAt === state.data.updatedAt) {
                         localStorage.setItem(LOCAL_KEYS.CACHE_TIME, String(Date.now()));
                     } else if (hasLocalCache && state.data.updatedAt && remoteUpdatedAt && state.data.updatedAt > remoteUpdatedAt) {
                         // Giữ dữ liệu mới hơn đang nằm ở bộ nhớ cục bộ và tự đồng bộ lên Firebase theo từng gói nhỏ
                         await saveSystemBundleToCloud("Đã tự động đồng bộ dữ liệu mới lên Firebase!");
                     } else {
-                        const cloudBundle = await loadSystemBundleFromCloud();
+                        const cloudBundle = await loadSystemBundleFromCloud(remoteMeta);
                         if (cloudBundle) {
                             state.data = cloudBundle;
                             saveLocalCache();
@@ -978,8 +980,9 @@
                 if (dueForDataCheck && db) {
                     const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
                     const remoteUpdatedAt = metaSnap.exists() ? (metaSnap.data().updatedAt || 0) : 0;
+                    const remoteMeta = metaSnap.exists() ? (metaSnap.data() || {}) : null;
                     if (remoteUpdatedAt && remoteUpdatedAt > (state.data.updatedAt || 0)) {
-                        const cloudBundle = await loadSystemBundleFromCloud();
+                        const cloudBundle = await loadSystemBundleFromCloud(remoteMeta);
                         if (cloudBundle) {
                             state.data = cloudBundle;
                             saveLocalCache();
@@ -1078,52 +1081,173 @@
             } catch (e) {}
         }
 
-        function buildQuestionChunks(questionsMap, maxChunkBytes = 420000) {
-            const entries = Object.entries(questionsMap || {});
-            if (entries.length === 0) return [];
-            const encoder = new TextEncoder();
-            const chunks = [];
-            let currentChunk = {};
-            let currentBytes = 2;
-            for (const [qId, qObj] of entries) {
-                const entryStr = JSON.stringify(qId) + ":" + JSON.stringify(qObj) + ",";
-                const entryBytes = encoder.encode(entryStr).length;
-                if (currentBytes + entryBytes > maxChunkBytes && Object.keys(currentChunk).length > 0) {
-                    chunks.push(currentChunk);
-                    currentChunk = {};
-                    currentBytes = 2;
-                }
-                currentChunk[qId] = qObj;
-                currentBytes += entryBytes;
+        function fnv1aHash(str) {
+            let h = 0x811c9dc5;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 0x01000193);
             }
-            if (Object.keys(currentChunk).length > 0) {
-                chunks.push(currentChunk);
-            }
-            return chunks;
+            return (h >>> 0).toString(16).padStart(8, "0");
         }
 
-        async function loadSystemBundleFromCloud() {
-            const mainDocRef = doc(db, "lt560_config", "main_bundle");
-            const snap = await getDoc(mainDocRef);
-            if (!snap.exists()) return null;
-            const mainData = snap.data() || {};
+        function loadChunkManifest() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEYS.CHUNK_MANIFEST);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveChunkManifest(manifest) {
+            try {
+                localStorage.setItem(LOCAL_KEYS.CHUNK_MANIFEST, JSON.stringify(manifest || {}));
+            } catch (e) {}
+        }
+
+        function getRootFolderMap(folders) {
+            const byId = {};
+            (folders || []).forEach(f => { byId[f.id] = f; });
+            const rootOf = {};
+            (folders || []).forEach(f => {
+                let cur = f;
+                let guard = 0;
+                while (cur && cur.parentId && byId[cur.parentId] && guard < 10) {
+                    cur = byId[cur.parentId];
+                    guard++;
+                }
+                rootOf[f.id] = cur ? cur.id : "other";
+            });
+            return rootOf;
+        }
+
+        function buildSubjectScopedChunks(questionsMap, folders, maxChunkBytes = 400000) {
+            const rootMap = getRootFolderMap(folders);
+            const buckets = {};
+            Object.entries(questionsMap || {}).forEach(([qId, qObj]) => {
+                const rootId = (qObj && qObj.folderId && rootMap[qObj.folderId]) ? rootMap[qObj.folderId] : "other";
+                const safeBucket = String(rootId).replace(/[^a-zA-Z0-9_-]/g, "_");
+                if (!buckets[safeBucket]) buckets[safeBucket] = [];
+                buckets[safeBucket].push([qId, qObj]);
+            });
+
+            const encoder = new TextEncoder();
+            const chunkList = [];
+            Object.keys(buckets).sort().forEach(bucketKey => {
+                const entries = buckets[bucketKey].sort((a, b) => a[0].localeCompare(b[0]));
+                let partIdx = 0;
+                let currentChunk = {};
+                let currentBytes = 2;
+
+                const flushPart = () => {
+                    if (Object.keys(currentChunk).length === 0) return;
+                    const chunkKey = `q_${bucketKey}_${partIdx}`;
+                    const jsonStr = JSON.stringify(currentChunk);
+                    chunkList.push({
+                        chunkKey,
+                        questions: currentChunk,
+                        qIds: Object.keys(currentChunk),
+                        hash: fnv1aHash(jsonStr)
+                    });
+                    partIdx++;
+                    currentChunk = {};
+                    currentBytes = 2;
+                };
+
+                for (const [qId, qObj] of entries) {
+                    const entryStr = JSON.stringify(qId) + ":" + JSON.stringify(qObj) + ",";
+                    const entryBytes = encoder.encode(entryStr).length;
+                    if (currentBytes + entryBytes > maxChunkBytes && Object.keys(currentChunk).length > 0) {
+                        flushPart();
+                    }
+                    currentChunk[qId] = qObj;
+                    currentBytes += entryBytes;
+                }
+                flushPart();
+            });
+            return chunkList;
+        }
+
+        async function loadSystemBundleFromCloud(preloadedMeta = null) {
+            let metaData = preloadedMeta;
+            if (!metaData) {
+                const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
+                metaData = metaSnap.exists() ? (metaSnap.data() || {}) : {};
+            }
+
+            const remoteChunkHashes = (metaData.chunkHashes && typeof metaData.chunkHashes === "object")
+                ? metaData.chunkHashes
+                : null;
+            const localManifest = loadChunkManifest();
+            const localQuestions = (state.data && state.data.questions) ? state.data.questions : {};
+
+            // 1. Tải main_bundle (chứa danh sách học phần, thư mục, cài đặt - không chứa câu hỏi)
+            const mainSnap = await getDoc(doc(db, "lt560_config", "main_bundle"));
+            if (!mainSnap.exists()) return null;
+            const mainData = mainSnap.data() || {};
             const mergedQuestions = (mainData.questions && typeof mainData.questions === "object")
                 ? { ...mainData.questions }
                 : {};
-            const chunkCount = Number(mainData.questionChunkCount || 0);
-            if (mainData.isChunkedQuestions && chunkCount > 0) {
-                const chunkSnaps = await Promise.all(
-                    Array.from({ length: chunkCount }, (_, i) => getDoc(doc(db, "lt560_config", `q_chunk_${i}`)))
-                );
-                chunkSnaps.forEach(cs => {
-                    if (cs.exists()) {
-                        const cData = cs.data();
-                        if (cData && cData.questions && typeof cData.questions === "object") {
-                            Object.assign(mergedQuestions, cData.questions);
-                        }
+
+            if (remoteChunkHashes && Object.keys(remoteChunkHashes).length > 0) {
+                const chunkKeys = Object.keys(remoteChunkHashes);
+                const keysToFetch = [];
+                const nextManifest = {};
+
+                chunkKeys.forEach(cKey => {
+                    const rHash = remoteChunkHashes[cKey];
+                    const cachedEntry = localManifest[cKey];
+                    const canReuse = cachedEntry && cachedEntry.hash === rHash && Array.isArray(cachedEntry.qIds)
+                        && cachedEntry.qIds.every(qid => Boolean(localQuestions[qid]));
+
+                    if (canReuse) {
+                        cachedEntry.qIds.forEach(qid => {
+                            mergedQuestions[qid] = localQuestions[qid];
+                        });
+                        nextManifest[cKey] = cachedEntry;
+                    } else {
+                        keysToFetch.push(cKey);
                     }
                 });
+
+                if (keysToFetch.length > 0) {
+                    const chunkSnaps = await Promise.all(
+                        keysToFetch.map(cKey => getDoc(doc(db, "lt560_config", cKey)))
+                    );
+                    chunkSnaps.forEach((cs, idx) => {
+                        const cKey = keysToFetch[idx];
+                        if (cs.exists()) {
+                            const cData = cs.data() || {};
+                            if (cData.questions && typeof cData.questions === "object") {
+                                Object.assign(mergedQuestions, cData.questions);
+                                nextManifest[cKey] = {
+                                    hash: remoteChunkHashes[cKey],
+                                    qIds: Object.keys(cData.questions)
+                                };
+                            }
+                        }
+                    });
+                }
+                saveChunkManifest(nextManifest);
+            } else {
+                // Tương thích ngược với dữ liệu cũ dùng q_chunk_0..N
+                const chunkCount = Number(mainData.questionChunkCount || 0);
+                if (mainData.isChunkedQuestions && chunkCount > 0) {
+                    const chunkSnaps = await Promise.all(
+                        Array.from({ length: chunkCount }, (_, i) => getDoc(doc(db, "lt560_config", `q_chunk_${i}`)))
+                    );
+                    chunkSnaps.forEach(cs => {
+                        if (cs.exists()) {
+                            const cData = cs.data();
+                            if (cData && cData.questions && typeof cData.questions === "object") {
+                                Object.assign(mergedQuestions, cData.questions);
+                            }
+                        }
+                    });
+                }
             }
+
             return normalizeSystemData({ ...mainData, questions: mergedQuestions });
         }
 
@@ -1133,7 +1257,7 @@
                 return;
             }
             try {
-                showToast("Đang đồng bộ dữ liệu mới nhất...");
+                showToast("Đang kiểm tra và đồng bộ phần thay đổi mới nhất...");
                 const cloudBundle = await loadSystemBundleFromCloud();
                 if (cloudBundle) {
                     state.data = cloudBundle;
@@ -1141,7 +1265,16 @@
                     state.isCloudReady = true;
                     updateCloudIndicator(true);
                     renderApp();
-                    showToast("Đã cập nhật bộ đề mới nhất từ hệ thống!");
+                    showToast("Đã cập nhật dữ liệu mới nhất!");
+                }
+                if (window.location.protocol.startsWith("http")) {
+                    const baseUrl = window.location.href.split("#")[0].split("?")[0];
+                    fetch(`${baseUrl}?_v=${Date.now()}`, { cache: "no-store" })
+                        .then(r => r.ok ? r.text() : "")
+                        .then(html => {
+                            const m = html.match(/APP_BUILD_VERSION\s*=\s*"([^"]+)"/);
+                            if (m && m[1] && m[1] !== APP_BUILD_VERSION) showWebUpdateBanner();
+                        }).catch(() => {});
                 }
             } catch (e) {
                 showToast("Lỗi khi tải dữ liệu mới từ Firebase!", "error");
@@ -1153,28 +1286,44 @@
             saveLocalCache();
             if (db) {
                 try {
-                    const chunks = buildQuestionChunks(state.data.questions, 420000);
+                    const chunks = buildSubjectScopedChunks(state.data.questions, state.data.folders, 400000);
+                    const prevManifest = loadChunkManifest();
+                    const chunkHashes = {};
+                    const nextManifest = {};
+                    const writePromises = [];
+
+                    chunks.forEach(ch => {
+                        chunkHashes[ch.chunkKey] = ch.hash;
+                        nextManifest[ch.chunkKey] = { hash: ch.hash, qIds: ch.qIds };
+                        const alreadySynced = prevManifest[ch.chunkKey] && prevManifest[ch.chunkKey].hash === ch.hash;
+                        if (!alreadySynced) {
+                            writePromises.push(
+                                setDoc(doc(db, "lt560_config", ch.chunkKey), {
+                                    chunkKey: ch.chunkKey,
+                                    updatedAt: state.data.updatedAt,
+                                    questions: ch.questions
+                                })
+                            );
+                        }
+                    });
+
                     const coreBundle = {
                         ...state.data,
                         questions: {},
                         isChunkedQuestions: true,
-                        questionChunkCount: chunks.length
+                        questionChunkCount: chunks.length,
+                        chunkKeys: chunks.map(c => c.chunkKey)
                     };
-                    const writePromises = chunks.map((chunkObj, idx) =>
-                        setDoc(doc(db, "lt560_config", `q_chunk_${idx}`), {
-                            index: idx,
-                            updatedAt: state.data.updatedAt,
-                            questions: chunkObj
-                        })
-                    );
                     writePromises.push(
                         setDoc(doc(db, "lt560_config", "main_bundle"), coreBundle),
                         setDoc(doc(db, "lt560_config", "meta"), {
                             updatedAt: state.data.updatedAt,
-                            questionChunkCount: chunks.length
+                            questionChunkCount: chunks.length,
+                            chunkHashes
                         })
                     );
                     await Promise.all(writePromises);
+                    saveChunkManifest(nextManifest);
                     state.isCloudReady = true;
                     updateCloudIndicator(true);
                     showToast(successMessage);
