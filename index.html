@@ -611,6 +611,8 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
+        const APP_BUILD_VERSION = "2026-12-14-v1";
+        const CACHE_TTL_MS = 30 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
             CACHE_TIME: "lt560_system_data_cache_ts_v2",
@@ -871,7 +873,6 @@
                 db = getFirestore(fbApp);
 
                 // Kiểm tra cache 30 phút & file meta siêu nhẹ (50 byte) để chịu tải 4.000+ lượt/ngày không tốn băng thông
-                const CACHE_TTL_MS = 30 * 60 * 1000;
                 const lastCacheTs = Number(localStorage.getItem(LOCAL_KEYS.CACHE_TIME) || 0);
                 const hasLocalCache = Boolean(localStorage.getItem(LOCAL_KEYS.DATA_CACHE));
 
@@ -913,6 +914,109 @@
             if (state.view === "home") {
                 renderApp();
             }
+
+            setupBackgroundAutoUpdater();
+        }
+
+        let isCheckingBackgroundUpdate = false;
+        let lastHtmlCheckTs = Date.now();
+        async function forceReloadLatestWebApp() {
+            const btn = document.getElementById("app-update-reload-btn");
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Đang cập nhật...";
+            }
+            try {
+                const baseUrl = window.location.href.split("#")[0].split("?")[0];
+                await fetch(baseUrl, { cache: "reload" });
+            } catch (e) {}
+            window.location.reload();
+        }
+
+        function showWebUpdateBanner() {
+            if (document.getElementById("app-update-banner")) return;
+            const modal = document.createElement("div");
+            modal.id = "app-update-banner";
+            modal.className = "fixed inset-0 z-[100] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4";
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden screen-enter text-center">
+                    <div class="bg-gradient-to-r from-blue-700 to-red-600 px-5 py-4 text-white">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-2">
+                            <i data-lucide="refresh-cw" class="w-6 h-6 text-amber-300"></i>
+                        </div>
+                        <h3 class="font-black text-base sm:text-lg">Đã có phiên bản hệ thống mới!</h3>
+                    </div>
+                    <div class="p-5 space-y-4">
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            Trang web vừa được nâng cấp để hoạt động chính xác và ổn định hơn. Vui lòng cập nhật để tiếp tục sử dụng.
+                        </p>
+                        <button type="button" id="app-update-reload-btn" onclick="forceReloadLatestWebApp()"
+                            class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-95 text-white font-extrabold text-sm shadow-md transition">
+                            Cập nhật ngay
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            if (window.lucide && typeof window.lucide.createIcons === "function") {
+                window.lucide.createIcons();
+            }
+        }
+
+        async function checkForBackgroundUpdates() {
+            if (isCheckingBackgroundUpdate || document.hidden) return;
+            if (state.view === "quiz" || state.view === "admin") return;
+
+            const lastCacheTs = Number(localStorage.getItem(LOCAL_KEYS.CACHE_TIME) || 0);
+            const now = Date.now();
+            const dueForDataCheck = (now - lastCacheTs >= CACHE_TTL_MS);
+            const dueForHtmlCheck = (now - lastHtmlCheckTs >= CACHE_TTL_MS);
+            if (!dueForDataCheck && !dueForHtmlCheck) return;
+
+            isCheckingBackgroundUpdate = true;
+            try {
+                if (dueForDataCheck && db) {
+                    const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
+                    const remoteUpdatedAt = metaSnap.exists() ? (metaSnap.data().updatedAt || 0) : 0;
+                    if (remoteUpdatedAt && remoteUpdatedAt > (state.data.updatedAt || 0)) {
+                        const cloudBundle = await loadSystemBundleFromCloud();
+                        if (cloudBundle) {
+                            state.data = cloudBundle;
+                            saveLocalCache();
+                            renderApp();
+                            showToast("Đã tự động cập nhật bộ đề mới nhất!");
+                        }
+                    } else {
+                        localStorage.setItem(LOCAL_KEYS.CACHE_TIME, String(Date.now()));
+                    }
+                }
+
+                if (dueForHtmlCheck && window.location.protocol.startsWith("http")) {
+                    lastHtmlCheckTs = Date.now();
+                    const baseUrl = window.location.href.split("#")[0].split("?")[0];
+                    const res = await fetch(`${baseUrl}?_v=${Date.now()}`, { cache: "no-store" });
+                    if (res.ok) {
+                        const html = await res.text();
+                        const m = html.match(/APP_BUILD_VERSION\s*=\s*"([^"]+)"/);
+                        if (m && m[1] && m[1] !== APP_BUILD_VERSION) {
+                            showWebUpdateBanner();
+                        }
+                    }
+                }
+            } catch (e) {
+            } finally {
+                isCheckingBackgroundUpdate = false;
+            }
+        }
+
+        let backgroundUpdaterBound = false;
+        function setupBackgroundAutoUpdater() {
+            if (backgroundUpdaterBound) return;
+            backgroundUpdaterBound = true;
+            document.addEventListener("visibilitychange", () => {
+                if (!document.hidden) checkForBackgroundUpdates();
+            });
+            setInterval(checkForBackgroundUpdates, 5 * 60 * 1000);
         }
 
         function normalizeSystemData(raw) {
@@ -2786,8 +2890,8 @@
             state.data.totalAttempts = (Number(state.data.totalAttempts) || 0) + 1;
             saveLocalCache();
 
-            // Cộng bộ đếm lượt làm theo từng link và tự động lưu bản tóm tắt gọn (~400B) lên submissions để Admin luôn xem được bài nộp
-            if (db) {
+            // Cộng bộ đếm lượt làm theo từng link và tự động lưu bản tóm tắt gọn (~400B) lên submissions (không tính phiên ôn lại vài câu sai vào bảng điểm chính)
+            if (db && !s.isRetryWrongOnly) {
                 const shardId = "shard_" + Math.floor(Math.random() * 10);
                 setDoc(doc(db, "lt560_stats", shardId), {
                     count: increment(1),
@@ -2799,7 +2903,18 @@
                     .map(q => q.questionId);
                 const compactAnswers = {};
                 (s.questions || []).forEach(q => {
-                    if (q.questionId) compactAnswers[q.questionId] = q.userAnswer;
+                    if (!q.questionId) return;
+                    let origAns = null;
+                    if (q.userAnswer !== null && q.userAnswer !== undefined) {
+                        const chosenText = Array.isArray(q.options) ? q.options[q.userAnswer] : null;
+                        if (chosenText !== null && Array.isArray(q.originalOptions)) {
+                            const foundIdx = q.originalOptions.indexOf(chosenText);
+                            origAns = foundIdx >= 0 ? foundIdx : q.userAnswer;
+                        } else {
+                            origAns = q.userAnswer;
+                        }
+                    }
+                    compactAnswers[q.questionId] = origAns;
                 });
 
                 resultObj.isSyncedToCloud = true;
@@ -2847,7 +2962,7 @@
             state.localHistory.unshift(res);
             saveLocalHistory();
 
-            if (db && !res.isSyncedToCloud) {
+            if (db && !res.isSyncedToCloud && !String(res.examTitle || '').startsWith('[Ôn lại câu sai]')) {
                 res.isSyncedToCloud = true;
                 const wrongQuestionIds = (res.questions || [])
                     .filter(q => res.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex)
@@ -3957,7 +4072,8 @@
                 .filter(Boolean);
 
             const matchedSubmissions = state.cloudSubmissions.filter(s =>
-                (s.examId && s.examId === chap.id) || (s.examTitle && s.examTitle === chap.title)
+                !String(s.examTitle || "").startsWith("[Ôn lại câu sai]") &&
+                ((s.examId && s.examId === chap.id) || (s.examTitle && s.examTitle === chap.title))
             );
 
             const avgScore = matchedSubmissions.length > 0
@@ -5611,6 +5727,7 @@
             openWelcomeProfileModal,
             saveStudentProfileSubmit,
             closeWelcomeProfileModal,
+            forceReloadLatestWebApp,
             finalizeSubmissionAuto,
             finalizeSubmissionWithName,
             saveCurrentResultToHistory,
