@@ -236,39 +236,35 @@
     <!-- =====================================================================
          MODAL 2: NHẬP HỌ TÊN & NGÀNH HỌC LẦN ĐẦU TRUY CẬP (TỰ ĐỘNG LƯU)
     ====================================================================== -->
-    <div id="welcome-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 p-4">
+    <div id="welcome-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden screen-enter">
             <div class="bg-gradient-to-r from-blue-700 to-red-600 px-5 py-3.5 text-white flex items-start justify-between gap-2">
                 <div>
                     <h3 class="font-extrabold text-base flex items-center gap-2">
                         <i data-lucide="user-check" class="w-5 h-5 text-amber-300"></i>
-                        <span>Thông tin học viên (Chỉ nhập 1 lần)</span>
+                        <span>Thông tin học viên (Bắt buộc)</span>
                     </h3>
-                    <p class="text-xs text-blue-100 mt-0.5">Hệ thống tự động lưu thông tin để mỗi lần thi xong lưu kết quả ngay, không cần nhập lại.</p>
+                    <p class="text-xs text-blue-100 mt-0.5">Vui lòng nhập đầy đủ họ tên và ngành học (chỉ nhập 1 lần) để bắt đầu ôn tập.</p>
                 </div>
-                <button type="button" onclick="skipStudentProfile()" title="Đóng"
-                    class="p-1.5 rounded-lg hover:bg-white/20 text-white shrink-0 transition">
+                <button type="button" id="profile-close-btn" onclick="closeWelcomeProfileModal()" title="Đóng"
+                    class="hidden p-1.5 rounded-lg hover:bg-white/20 text-white shrink-0 transition">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
             <form onsubmit="saveStudentProfileSubmit(event)" class="p-5 space-y-3.5">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên:</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên <span class="text-red-600">*</span></label>
                     <input type="text" id="profile-name-input" required placeholder="Ví dụ: Nguyễn Văn A"
                         class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-700">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Ngành học:</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Ngành học <span class="text-red-600">*</span></label>
                     <input type="text" id="profile-major-input" required placeholder="Ví dụ: Sư phạm Toán học"
                         class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold focus:outline-none focus:border-blue-700">
                 </div>
-                <div class="flex flex-col sm:flex-row justify-end gap-2 pt-2">
-                    <button type="button" onclick="skipStudentProfile()"
-                        class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
-                        Bỏ qua (Ẩn danh)
-                    </button>
+                <div class="flex justify-end pt-2">
                     <button type="submit"
-                        class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm transition">
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm transition">
                         Lưu & Bắt đầu ôn tập
                     </button>
                 </div>
@@ -769,10 +765,18 @@
             }
         }
 
+        function isValidStudentProfile(prof) {
+            if (!prof) return false;
+            const name = (prof.name || "").trim();
+            const major = (prof.major || "").trim();
+            return Boolean(name && name !== "Thí sinh ẩn danh" && major);
+        }
+
         function openWelcomeProfileModal(isEditing = false) {
             const modal = document.getElementById("welcome-profile-modal");
             const nameEl = document.getElementById("profile-name-input");
             const majorEl = document.getElementById("profile-major-input");
+            const closeBtn = document.getElementById("profile-close-btn");
             const existing = getStudentProfile();
             if (existing) {
                 nameEl.value = existing.name === "Thí sinh ẩn danh" ? "" : (existing.name || "");
@@ -781,9 +785,29 @@
                 nameEl.value = "";
                 majorEl.value = "";
             }
+            if (closeBtn) {
+                if (isEditing && isValidStudentProfile(existing)) {
+                    closeBtn.classList.remove("hidden");
+                } else {
+                    closeBtn.classList.add("hidden");
+                }
+            }
             modal.classList.remove("hidden");
             modal.classList.add("flex");
-            if (isEditing) setTimeout(() => nameEl.focus(), 60);
+            setTimeout(() => {
+                if (!nameEl.value.trim()) nameEl.focus();
+                else if (!majorEl.value.trim() || isEditing) majorEl.focus();
+            }, 60);
+        }
+
+        function closeWelcomeProfileModal() {
+            if (!isValidStudentProfile(getStudentProfile())) {
+                showToast("Vui lòng nhập đầy đủ họ tên và ngành học!", "error");
+                return;
+            }
+            const modal = document.getElementById("welcome-profile-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
         }
 
         function recordUniqueVisitorToCloud(customName = null, customMajor = null) {
@@ -813,8 +837,20 @@
 
         function saveStudentProfileSubmit(e) {
             e.preventDefault();
-            const name = document.getElementById("profile-name-input").value.trim() || "Thí sinh ẩn danh";
-            const major = document.getElementById("profile-major-input").value.trim() || "";
+            const nameEl = document.getElementById("profile-name-input");
+            const majorEl = document.getElementById("profile-major-input");
+            const name = nameEl.value.trim();
+            const major = majorEl.value.trim();
+            if (!name || name === "Thí sinh ẩn danh") {
+                showToast("Vui lòng nhập họ và tên hợp lệ!", "error");
+                nameEl.focus();
+                return;
+            }
+            if (!major) {
+                showToast("Vui lòng nhập ngành học của bạn!", "error");
+                majorEl.focus();
+                return;
+            }
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major }));
             recordUniqueVisitorToCloud(name, major);
             const modal = document.getElementById("welcome-profile-modal");
@@ -824,20 +860,11 @@
             if (state.view === "history") renderApp();
         }
 
-        function skipStudentProfile() {
-            localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name: "Thí sinh ẩn danh", major: "" }));
-            recordUniqueVisitorToCloud("Thí sinh ẩn danh", "");
-            const modal = document.getElementById("welcome-profile-modal");
-            modal.classList.add("hidden");
-            modal.classList.remove("flex");
-            if (state.view === "history") renderApp();
-        }
-
         async function bootSystem() {
             loadLocalCache();
             loadLocalHistory();
             renderApp();
-            if (!getStudentProfile()) openWelcomeProfileModal(false);
+            if (!isValidStudentProfile(getStudentProfile())) openWelcomeProfileModal(false);
 
             try {
                 fbApp = initializeApp(MY_FIREBASE_CONFIG);
@@ -872,7 +899,7 @@
 
                 state.isCloudReady = true;
                 updateCloudIndicator(true);
-                if (getStudentProfile()) recordUniqueVisitorToCloud();
+                if (isValidStudentProfile(getStudentProfile())) recordUniqueVisitorToCloud();
             } catch (err) {
                 console.warn("Đang dùng bộ nhớ đệm cục bộ:", err);
                 state.isCloudReady = false;
@@ -5432,7 +5459,7 @@
             confirmSubmitBeforeFinish,
             openWelcomeProfileModal,
             saveStudentProfileSubmit,
-            skipStudentProfile,
+            closeWelcomeProfileModal,
             finalizeSubmissionAuto,
             finalizeSubmissionWithName,
             saveCurrentResultToHistory,
