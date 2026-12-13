@@ -505,16 +505,20 @@
                 btn: "bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700",
                 iconName: "flag",
                 accentText: "text-purple-700",
-                artworkSvg: `<svg class="w-12 h-12 opacity-95 drop-shadow-sm" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Búa liềm">
-                    <circle cx="32" cy="32" r="28" fill="#b91c1c" fill-opacity="0.88" stroke="#fde047" stroke-opacity="0.8" stroke-width="1.8"/>
-                    <!-- Lưỡi liềm cong sắc nét -->
-                    <path d="M31.5 14C42.2 13.8 49.5 22.2 48.8 32.5C48.2 41.2 40.8 47.5 31.5 46.8C27.2 46.4 23.8 44.5 21.5 41.8C24.5 43.2 28 43.5 31.5 43.2C38.8 42.6 43.8 37.2 44.1 30.8C44.4 23.2 38.8 16.5 31.5 14Z" fill="#fde047"/>
-                    <!-- Tay cầm liềm -->
-                    <path d="M22.2 41.5L16.2 47.5" stroke="#fde047" stroke-width="4.2" stroke-linecap="round"/>
-                    <!-- Đầu búa -->
-                    <path d="M20.5 25.5L27.5 18.5L33.5 22.8L29.5 26.8L25 25.5L23.5 28.5L20.5 25.5Z" fill="#fde047"/>
-                    <!-- Cán búa chéo -->
-                    <path d="M28.2 25.2L46.5 43.5" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+                artworkSvg: `<svg class="w-12 h-12 opacity-95 drop-shadow-sm" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Búa liềm Chủ nghĩa xã hội khoa học">
+                    <circle cx="32" cy="32" r="28" fill="white" fill-opacity="0.18"/>
+                    <!-- Lưỡi liềm bo tròn phong cách hoạt hình -->
+                    <path d="M33 14C43.5 14.5 50 22.8 49 32.8C48.2 41 41 46.8 32.2 46C28 45.6 24.8 43.8 22.5 41.2C25.5 42.4 28.8 42.6 32 42.2C38.6 41.4 43.2 36.6 43.5 30.6C43.8 23.8 39 17.6 33 14Z" fill="#fde047" stroke="white" stroke-width="1.6" stroke-linejoin="round"/>
+                    <!-- Tay cầm liềm bo tròn -->
+                    <path d="M23.5 40.5L17.2 46.8" stroke="white" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M23.5 40.5L17.2 46.8" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Cán búa chéo bo tròn -->
+                    <path d="M28.5 25.5L45.5 42.5" stroke="white" stroke-width="5.2" stroke-linecap="round"/>
+                    <path d="M28.5 25.5L45.5 42.5" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+                    <!-- Đầu búa bo tròn dễ thương -->
+                    <rect x="20.5" y="18.5" width="12" height="7" rx="3" transform="rotate(-45 26.5 22)" fill="#fde047" stroke="white" stroke-width="1.6"/>
+                    <!-- Ngôi sao nhỏ lấp lánh -->
+                    <path d="M47.5 13L48.4 15.2L50.8 15.4L49 17L49.5 19.3L47.5 18L45.5 19.3L46 17L44.2 15.4L46.6 15.2L47.5 13Z" fill="white" fill-opacity="0.9"/>
                 </svg>`
             }
         ];
@@ -531,6 +535,7 @@
             zaloLink: DEFAULT_ZALO_LINK,
             logoDataUrl: "",
             adminPinHash: DEFAULT_ADMIN_PIN_HASH,
+            authorizedAdminDeviceHash: "",
             subjects: [
                 {
                     id: "sub-triet",
@@ -617,7 +622,8 @@
             DEVICE_ID: "lt560_device_id_v1",
             STUDENT_PROFILE: "lt560_student_profile_v1",
             ADMIN_PIN: "lt560_admin_pin_v2",
-            ADMIN_SESSION: "lt560_admin_unlocked_v2"
+            ADMIN_SESSION: "lt560_admin_unlocked_v2",
+            VISITOR_COUNTED: "lt560_visitor_counted_v1"
         };
 
         function getOrCreateDeviceId() {
@@ -667,11 +673,15 @@
             expandedHistoryKey: null,
 
             // Quản trị viên
-            isAdmin: sessionStorage.getItem(LOCAL_KEYS.ADMIN_SESSION) === "true",
+            isAdmin: false,
             adminTab: "subjects",
             adminSelectedSubjectId: "sub-triet",
             adminSelectedFolderId: "fld-triet-c1",
             adminExpandedFolders: {},
+            adminChapSelectMode: "folder",
+            adminChapBrowseFolderId: "",
+            adminChapSelectedQIds: [],
+            adminChapSearchQuery: "", 
             adminEditingQuestionId: null,
             adminEditingChapterId: null,
             adminInspectChapterId: null,
@@ -680,7 +690,10 @@
             adminLibraryLimit: 30,
             cloudSubmissionsLoaded: false,
             importedQuestionsPreview: [],
-            cloudSubmissions: []
+            cloudSubmissions: [],
+            adminStatsLoaded: false,
+            adminShowLinkStats: false,
+            adminCloudStats: { visitors: 0, totalAttempts: 0, linkCounts: {} }
         };
 
         function getStudentProfile() {
@@ -709,11 +722,21 @@
             if (isEditing) setTimeout(() => nameEl.focus(), 60);
         }
 
+        function recordUniqueVisitorToCloud() {
+            if (!db || localStorage.getItem(LOCAL_KEYS.VISITOR_COUNTED)) return;
+            localStorage.setItem(LOCAL_KEYS.VISITOR_COUNTED, "1");
+            const shardId = "shard_" + Math.floor(Math.random() * 10);
+            setDoc(doc(db, "lt560_stats", shardId), { visitors: increment(1) }, { merge: true }).catch(() => {
+                localStorage.removeItem(LOCAL_KEYS.VISITOR_COUNTED);
+            });
+        }
+
         function saveStudentProfileSubmit(e) {
             e.preventDefault();
             const name = document.getElementById("profile-name-input").value.trim() || "Thí sinh ẩn danh";
             const major = document.getElementById("profile-major-input").value.trim() || "";
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major }));
+            recordUniqueVisitorToCloud();
             const modal = document.getElementById("welcome-profile-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
@@ -723,6 +746,7 @@
 
         function skipStudentProfile() {
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name: "Thí sinh ẩn danh", major: "" }));
+            recordUniqueVisitorToCloud();
             const modal = document.getElementById("welcome-profile-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
@@ -768,6 +792,7 @@
 
                 state.isCloudReady = true;
                 updateCloudIndicator(true);
+                if (getStudentProfile()) recordUniqueVisitorToCloud();
             } catch (err) {
                 console.warn("Đang dùng bộ nhớ đệm cục bộ:", err);
                 state.isCloudReady = false;
@@ -802,6 +827,7 @@
                 zaloLink: raw.zaloLink || DEFAULT_ZALO_LINK,
                 logoDataUrl: raw.logoDataUrl || "",
                 adminPinHash: raw.adminPinHash || DEFAULT_ADMIN_PIN_HASH,
+                authorizedAdminDeviceHash: raw.authorizedAdminDeviceHash || "",
                 subjects,
                 folders: Array.isArray(raw.folders) ? raw.folders : INITIAL_SYSTEM_DATA.folders,
                 questions: raw.questions && typeof raw.questions === "object" ? raw.questions : INITIAL_SYSTEM_DATA.questions,
@@ -1442,8 +1468,8 @@
             }
 
             state.pendingTarget = { type: "chapter", subjectId, chapterId };
-            state.pendingMode = "practice";
-            state.pendingShuffle = false;
+            state.pendingMode = null;
+            state.pendingShuffle = true;
 
             document.getElementById("modal-exam-badge").textContent = sub.name;
             document.getElementById("modal-exam-title").textContent = chap.title;
@@ -1453,8 +1479,8 @@
                 Thời gian kiểm tra: <strong>${chap.duration || 15} phút</strong>
             `;
 
-            setPendingMode("practice");
-            setPendingShuffle(false);
+            setPendingMode(null);
+            setPendingShuffle(true);
 
             const modal = document.getElementById("start-modal");
             modal.classList.remove("hidden");
@@ -1548,6 +1574,10 @@
         function launchChapterSession() {
             const target = state.pendingTarget;
             if (!target || target.type !== "chapter") return;
+            if (!state.pendingMode) {
+                showToast("Vui lòng chọn Chế độ Luyện tập hoặc Chế độ Kiểm tra!", "error");
+                return;
+            }
 
             const sub = state.data.subjects.find(s => s.id === target.subjectId);
             const chap = sub?.chapters?.find(c => c.id === target.chapterId);
@@ -1810,23 +1840,27 @@
                     ${showExplanation ? buildExplanationWithZaloHTML(s.examTitle, s.currentIndex + 1, q, statusBanner) : ''}
                 </div>
 
-                <div class="pt-2.5 flex items-center justify-between border-t border-slate-100">
-                    <button type="button" onclick="prevPracticeQuestion()" ${s.currentIndex === 0 ? 'disabled' : ''}
-                        class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition">
-                        ← Câu trước
-                    </button>
+            `;
+        }
 
-                    <div id="practice-next-slot">
-                        ${q.practiceSolved ? `
-                            <button type="button" id="btn-practice-next" onclick="nextPracticeQuestion()"
-                                class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-95 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition">
-                                <span>${s.currentIndex + 1 < total ? 'Câu tiếp theo (Enter)' : 'Hoàn thành luyện tập'}</span>
-                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                            </button>
-                        ` : `
-                            <span class="text-[11px] font-semibold text-slate-400">Chọn đáp án đúng để mở khóa câu tiếp theo</span>
-                        `}
-                    </div>
+        function buildPracticeFloatingNavInnerHTML(s) {
+            const total = s.questions.length;
+            const q = s.questions[s.currentIndex];
+            return `
+                <button type="button" onclick="prevPracticeQuestion()" ${s.currentIndex === 0 ? 'disabled' : ''}
+                    class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition shrink-0">
+                    ← Câu trước
+                </button>
+                <div id="practice-next-slot">
+                    ${q.practiceSolved ? `
+                        <button type="button" id="btn-practice-next" onclick="nextPracticeQuestion()"
+                            class="px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-r from-blue-700 to-red-600 hover:opacity-95 text-white font-extrabold text-xs shadow-sm flex items-center gap-1.5 transition shrink-0">
+                            <span>${s.currentIndex + 1 < total ? 'Câu tiếp theo (Enter)' : 'Hoàn thành luyện tập'}</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    ` : `
+                        <span class="px-2 text-[11px] font-semibold text-slate-400 whitespace-nowrap">Chọn đáp án đúng</span>
+                    `}
                 </div>
             `;
         }
@@ -1844,7 +1878,7 @@
             `;
 
             return `
-                <div class="max-w-4xl mx-auto space-y-2.5 screen-enter">
+                <div class="max-w-4xl mx-auto space-y-2.5 pb-20 screen-enter">
                     ${buildExamTopActionBarHTML(s, "Chế độ Luyện tập", rightBadge)}
 
                     <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
@@ -1854,6 +1888,10 @@
 
                     <div id="practice-question-card" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs space-y-3">
                         ${buildPracticeQuestionCardInnerHTML(s)}
+                    </div>
+
+                    <div id="practice-floating-nav" class="fixed bottom-4 right-4 z-40 bg-white/95 border-2 border-blue-200 rounded-2xl p-2 shadow-xl flex items-center gap-2">
+                        ${buildPracticeFloatingNavInnerHTML(s)}
                     </div>
                 </div>
             `;
@@ -1946,6 +1984,11 @@
             const barEl = document.getElementById("practice-progress-bar");
             if (barEl) {
                 barEl.style.width = `${Math.round(((s.currentIndex + (q.practiceSolved ? 1 : 0)) / total) * 100)}%`;
+            }
+            const floatNav = document.getElementById("practice-floating-nav");
+            if (floatNav) {
+                floatNav.innerHTML = buildPracticeFloatingNavInnerHTML(s);
+                triggerIconsAndMath(floatNav);
             }
             triggerIconsAndMath(cardContainer);
         }
@@ -2411,18 +2454,20 @@
 
             const statsDelta = {};
             s.questions.forEach(q => {
-                const isRight = q.userAnswer === q.correctIndex;
+                const isRight = s.mode === "practice"
+                    ? (q.userAnswer !== null && Boolean(q.practiceSolved) && !q.everWrongInPractice)
+                    : (q.userAnswer === q.correctIndex);
+                const isUnanswered = q.userAnswer === null && (s.mode !== "practice" || !q.practiceSolved);
                 const isWrong = s.mode === "practice"
-                    ? q.everWrongInPractice
+                    ? (Boolean(q.everWrongInPractice) || (q.userAnswer !== null && !q.practiceSolved))
                     : (q.userAnswer !== null && q.userAnswer !== q.correctIndex);
 
-                if (s.mode === "practice") {
-                    if (!q.everWrongInPractice) correctCount++;
-                    else wrongCount++;
+                if (isUnanswered) {
+                    unansweredCount++;
+                } else if (isRight) {
+                    correctCount++;
                 } else {
-                    if (q.userAnswer === null) unansweredCount++;
-                    else if (isRight) correctCount++;
-                    else wrongCount++;
+                    wrongCount++;
                 }
 
                 if (!state.data.questionStats[q.questionId]) {
@@ -2466,58 +2511,20 @@
                 elapsedSeconds: s.elapsedSeconds,
                 completedAt: completedAtText,
                 timestamp: nowTs,
+                isSavedToHistory: false,
                 questions: s.questions
             };
-
-            state.localHistory.unshift(resultObj);
-            saveLocalHistory();
 
             state.data.totalAttempts = (Number(state.data.totalAttempts) || 0) + 1;
             saveLocalCache();
 
-            // Ghi chi tiết bài làm lên Firestore chạy nền (không chặn chuyển màn hình Kết quả)
+            // Chỉ cộng bộ đếm tổng lượt làm nhẹ qua 10 shard; KHÔNG tự động lưu bài nộp trừ khi thí sinh bấm nút Lưu
             if (db) {
-                const wrongQuestionIds = s.questions
-                    .filter(q => s.mode === "practice" ? q.everWrongInPractice : q.userAnswer !== q.correctIndex)
-                    .map(q => q.questionId);
-
-                const answersSnapshot = s.questions.map(q => ({
-                    questionId: q.questionId,
-                    text: q.text,
-                    options: q.options,
-                    correctIndex: q.correctIndex,
-                    userAnswer: q.userAnswer,
-                    everWrongInPractice: Boolean(q.everWrongInPractice),
-                    explanation: q.explanation || ""
-                }));
-
                 const shardId = "shard_" + Math.floor(Math.random() * 10);
-                Promise.all([
-                    addDoc(collection(db, "submissions"), {
-                        studentName,
-                        studentMajor,
-                        studentNameLower: studentName.toLowerCase(),
-                        deviceId: getOrCreateDeviceId(),
-                        subjectId: s.subjectId,
-                        subjectName: s.subjectName,
-                        examId: s.examId || "",
-                        examTitle: s.examTitle,
-                        mode: s.mode,
-                        attemptNumber,
-                        score10,
-                        correct: correctCount,
-                        correctCount,
-                        wrongCount,
-                        total,
-                        totalQuestions: total,
-                        timeText: completedAtText,
-                        completedAt: completedAtText,
-                        timestamp: nowTs,
-                        wrongQuestionIds,
-                        answersSnapshot
-                    }),
-                    setDoc(doc(db, "lt560_stats", shardId), { count: increment(1) }, { merge: true })
-                ]).catch(err => console.warn("Lỗi đồng bộ kết quả lên Firestore:", err));
+                setDoc(doc(db, "lt560_stats", shardId), {
+                    count: increment(1),
+                    linkCounts: { [s.examId || ("mock-" + s.subjectId)]: increment(1) }
+                }, { merge: true }).catch(() => {});
             }
 
             state.currentResult = resultObj;
@@ -2526,6 +2533,59 @@
             state.view = "result";
             renderApp();
             window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function saveCurrentResultToHistory() {
+            const res = state.currentResult;
+            if (!res || res.isSavedToHistory === true) return;
+            res.isSavedToHistory = true;
+
+            state.localHistory.unshift(res);
+            saveLocalHistory();
+
+            if (db) {
+                const wrongQuestionIds = (res.questions || [])
+                    .filter(q => res.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex)
+                    .map(q => q.questionId);
+
+                const answersSnapshot = (res.questions || []).map(q => ({
+                    questionId: q.questionId,
+                    text: q.text,
+                    options: q.options,
+                    correctIndex: q.correctIndex,
+                    userAnswer: q.userAnswer,
+                    everWrongInPractice: Boolean(q.everWrongInPractice),
+                    practiceSolved: Boolean(q.practiceSolved),
+                    explanation: q.explanation || ""
+                }));
+
+                addDoc(collection(db, "submissions"), {
+                    studentName: res.studentName,
+                    studentMajor: res.studentMajor || "",
+                    studentNameLower: (res.studentName || "").toLowerCase(),
+                    deviceId: res.deviceId || getOrCreateDeviceId(),
+                    subjectId: res.subjectId,
+                    subjectName: res.subjectName,
+                    examId: res.examId || "",
+                    examTitle: res.examTitle,
+                    mode: res.mode,
+                    attemptNumber: res.attemptNumber || 1,
+                    score10: res.score10,
+                    correct: res.correctCount,
+                    correctCount: res.correctCount,
+                    wrongCount: res.wrongCount,
+                    total: res.totalQuestions,
+                    totalQuestions: res.totalQuestions,
+                    timeText: res.completedAt,
+                    completedAt: res.completedAt,
+                    timestamp: res.timestamp || Date.now(),
+                    wrongQuestionIds,
+                    answersSnapshot
+                }).catch(err => console.warn("Lỗi đồng bộ bài lưu lên Firestore:", err));
+            }
+
+            showToast("Đã lưu bài làm vào lịch sử!");
+            renderApp();
         }
 
         // ===================================================================
@@ -2558,21 +2618,21 @@
                     });
             } else if (state.resultFilter === "wrong") {
                 displayQuestions = displayQuestions.filter(q =>
-                    res.mode === "practice" ? q.everWrongInPractice : q.userAnswer !== q.correctIndex
+                    res.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex
                 );
             } else if (state.resultFilter === "correct") {
                 displayQuestions = displayQuestions.filter(q =>
-                    res.mode === "practice" ? !q.everWrongInPractice : q.userAnswer === q.correctIndex
+                    res.mode === "practice" ? (q.userAnswer !== null && !q.everWrongInPractice) : q.userAnswer === q.correctIndex
                 );
             }
 
             const wrongQuestionsList = res.questions.filter(q =>
-                res.mode === "practice" ? q.everWrongInPractice : q.userAnswer !== q.correctIndex
+                res.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex
             );
 
             const reviewCardsHTML = displayQuestions.map(q => {
                 const isQuestionRight = res.mode === "practice"
-                    ? !q.everWrongInPractice
+                    ? (q.userAnswer !== null && !q.everWrongInPractice)
                     : q.userAnswer === q.correctIndex;
 
                 const optsHTML = q.options.map((optText, optIdx) => {
@@ -2678,6 +2738,18 @@
                             </div>
 
                             <div class="flex flex-wrap gap-2">
+                                ${res.isSavedToHistory === false ? `
+                                    <button onclick="saveCurrentResultToHistory()"
+                                        class="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 transition">
+                                        <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                                        <span>Lưu bài làm vào lịch sử</span>
+                                    </button>
+                                ` : `
+                                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center gap-1">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                        <span>Đã lưu vào lịch sử</span>
+                                    </span>
+                                `}
                                 ${wrongQuestionsList.length > 0 ? `
                                     <button onclick="retryWrongQuestions()"
                                         class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 transition">
@@ -2709,7 +2781,7 @@
             const res = state.currentResult;
             if (!res) return;
             const wrongQs = res.questions.filter(q =>
-                res.mode === "practice" ? q.everWrongInPractice : q.userAnswer !== q.correctIndex
+                res.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex
             );
             if (wrongQs.length === 0) return;
 
@@ -2771,7 +2843,7 @@
                             const rightNums = [];
                             const wrongNums = [];
                             item.questions.forEach((q, qIdx) => {
-                                const isWrong = item.mode === "practice" ? q.everWrongInPractice : q.userAnswer !== q.correctIndex;
+                                const isWrong = item.mode === "practice" ? (Boolean(q.everWrongInPractice) || q.userAnswer === null) : q.userAnswer !== q.correctIndex;
                                 if (isWrong) wrongNums.push(`Câu ${qIdx + 1}`);
                                 else rightNums.push(`Câu ${qIdx + 1}`);
                             });
@@ -3237,7 +3309,8 @@
         // ===================================================================
         function openAdminGate() {
             if (state.isAdmin) {
-                navigateTo("admin");
+                loadAdminCloudStats(true);
+            navigateTo("admin");
                 return;
             }
             const modal = document.getElementById("admin-pin-modal");
@@ -3254,26 +3327,73 @@
             modal.classList.remove("flex");
         }
 
-        function submitAdminPin(e) {
+        async function submitAdminPin(e) {
             e.preventDefault();
             const pin = document.getElementById("admin-pin-input").value.trim();
             const legacyLocalPin = localStorage.getItem(LOCAL_KEYS.ADMIN_PIN);
             const activeHash = state.data.adminPinHash || (legacyLocalPin ? sha256Hex(legacyLocalPin) : DEFAULT_ADMIN_PIN_HASH);
-            if (sha256Hex(pin) === activeHash) {
-                state.isAdmin = true;
-                sessionStorage.setItem(LOCAL_KEYS.ADMIN_SESSION, "true");
-                closeAdminPinModal();
-                showToast("Đăng nhập Quản trị viên thành công!");
-                navigateTo("admin");
-            } else {
+            if (sha256Hex(pin) !== activeHash) {
                 showToast("Mã PIN không chính xác!", "error");
+                return;
             }
+
+            const myDeviceHash = sha256Hex(getOrCreateDeviceId());
+            if (state.data.authorizedAdminDeviceHash && state.data.authorizedAdminDeviceHash !== myDeviceHash) {
+                showToast("Thiết bị này không có quyền Quản trị viên! Chỉ máy chủ đã liên kết mới được vào.", "error");
+                return;
+            }
+
+            state.isAdmin = true;
+            closeAdminPinModal();
+
+            if (!state.data.authorizedAdminDeviceHash) {
+                state.data.authorizedAdminDeviceHash = myDeviceHash;
+                await saveSystemBundleToCloud("Đăng nhập thành công & đã khóa quyền Quản trị cho riêng máy này!");
+            } else {
+                showToast("Đăng nhập Quản trị viên thành công!");
+            }
+            navigateTo("admin");
+        }
+
+        async function resetAuthorizedAdminDevice() {
+            showConfirmDialog(
+                "Hủy liên kết thiết bị quản trị?",
+                "Sau khi hủy, máy khác có mã PIN sẽ có thể đăng nhập và trở thành thiết bị quản trị mới. Bạn có chắc chắn?",
+                async () => {
+                    state.data.authorizedAdminDeviceHash = "";
+                    await saveSystemBundleToCloud("Đã hủy liên kết thiết bị quản trị!");
+                    lockAdmin();
+                }
+            );
         }
 
         function lockAdmin() {
             state.isAdmin = false;
             sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
             navigateTo("home");
+        }
+
+        async function loadAdminCloudStats(force = false) {
+            if (!db || (state.adminStatsLoaded && !force)) return;
+            try {
+                const snap = await getDocs(collection(db, "lt560_stats"));
+                let visitors = 0;
+                let totalAttempts = 0;
+                const linkCounts = {};
+                snap.forEach(d => {
+                    const data = d.data() || {};
+                    visitors += Number(data.visitors) || 0;
+                    totalAttempts += Number(data.count) || 0;
+                    if (data.linkCounts && typeof data.linkCounts === "object") {
+                        Object.entries(data.linkCounts).forEach(([k, v]) => {
+                            linkCounts[k] = (linkCounts[k] || 0) + (Number(v) || 0);
+                        });
+                    }
+                });
+                state.adminCloudStats = { visitors, totalAttempts, linkCounts };
+                state.adminStatsLoaded = true;
+                if (state.view === "admin") renderApp();
+            } catch (e) {}
         }
 
         async function loadCloudSubmissionsOnce(force = false) {
@@ -3372,7 +3492,7 @@
             } else {
                 bodyEl.innerHTML = snapshot.map((q, qIdx) => {
                     const isRight = subm.mode === "practice"
-                        ? !q.everWrongInPractice
+                        ? (q.userAnswer !== null && !q.everWrongInPractice)
                         : q.userAnswer === q.correctIndex;
 
                     const optsHTML = (q.options || []).map((optText, optIdx) => {
@@ -3547,7 +3667,7 @@
                             if (!ans.questionId) return;
                             if (!liveMap[ans.questionId]) liveMap[ans.questionId] = { attempts: 0, wrong: 0 };
                             liveMap[ans.questionId].attempts += 1;
-                            const isW = subm.mode === "practice" ? Boolean(ans.everWrongInPractice) : (ans.userAnswer !== ans.correctIndex);
+                            const isW = subm.mode === "practice" ? (Boolean(ans.everWrongInPractice) || ans.userAnswer === null) : (ans.userAnswer !== ans.correctIndex);
                             if (isW) liveMap[ans.questionId].wrong += 1;
                         });
                     }
@@ -3832,16 +3952,90 @@
                                         <input type="number" id="chap-duration-input" min="1" max="180" value="${editingChap ? (editingChap.duration || 15) : 15}"
                                             class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
                                     </div>
-                                    <div class="md:col-span-9">
-                                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Lấy toàn bộ câu hỏi từ thư mục thư viện:</label>
-                                        <select id="chap-source-folder" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
-                                            ${folderOptionsHTML}
-                                        </select>
-                                    </div>
-                                    <div class="md:col-span-3 flex items-end">
-                                        <button type="submit" class="w-full py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs transition">
-                                            ${editingChap ? 'Cập nhật Chương' : 'Thêm Chương mới'}
-                                        </button>
+
+                                    <div class="md:col-span-12 space-y-2 pt-1">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <label class="text-[11px] font-bold text-slate-600">Cách lấy câu hỏi từ Thư viện:</label>
+                                            <div class="flex items-center gap-1.5">
+                                                <button type="button" onclick="setAdminChapSelectMode('folder')"
+                                                    class="px-3 py-1 rounded-lg text-xs font-bold border transition ${state.adminChapSelectMode === 'folder' ? 'bg-blue-700 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                                                    Lấy toàn bộ từ 1 thư mục
+                                                </button>
+                                                <button type="button" onclick="setAdminChapSelectMode('manual')"
+                                                    class="px-3 py-1 rounded-lg text-xs font-bold border transition ${state.adminChapSelectMode === 'manual' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                                                    Chọn từng câu hỏi từ các thư mục (${state.adminChapSelectedQIds.length} đã chọn)
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        ${state.adminChapSelectMode === 'folder' ? `
+                                            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                                                <div class="md:col-span-9">
+                                                    <select id="chap-source-folder" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
+                                                        ${folderOptionsHTML}
+                                                    </select>
+                                                </div>
+                                                <div class="md:col-span-3">
+                                                    <button type="submit" class="w-full py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs transition">
+                                                        ${editingChap ? 'Cập nhật Chương' : 'Thêm Chương mới'}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ` : (() => {
+                                            const browseId = (state.adminChapBrowseFolderId && subFolders.some(f => f.id === state.adminChapBrowseFolderId))
+                                                ? state.adminChapBrowseFolderId
+                                                : (subFolders[0]?.id || "");
+                                            const browseOptions = subFolders.map(f => {
+                                                const parent = state.data.folders.find(p => p.id === f.parentId);
+                                                const qCount = Object.values(state.data.questions).filter(q => q.folderId === f.id).length;
+                                                return `<option value="${f.id}" ${f.id === browseId ? 'selected' : ''}>${escapeHTML(parent ? parent.name + ' → ' : '')}${escapeHTML(f.name)} (${qCount} câu)</option>`;
+                                            }).join("");
+                                            const searchLower = (state.adminChapSearchQuery || "").trim().toLowerCase();
+                                            const folderQs = Object.values(state.data.questions)
+                                                .filter(q => q.folderId === browseId)
+                                                .filter(q => !searchLower || (q.text || "").toLowerCase().includes(searchLower));
+                                            const selectedSet = new Set(state.adminChapSelectedQIds);
+                                            return `
+                                                <div class="bg-white rounded-xl border border-blue-200 p-3 space-y-2.5">
+                                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                                                        <div class="sm:col-span-5">
+                                                            <select onchange="state.adminChapBrowseFolderId = this.value; renderApp();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 font-semibold">
+                                                                ${browseOptions}
+                                                            </select>
+                                                        </div>
+                                                        <div class="sm:col-span-4">
+                                                            <input type="text" value="${escapeHTML(state.adminChapSearchQuery || '')}" oninput="state.adminChapSearchQuery = this.value; renderApp();"
+                                                                placeholder="Lọc nhanh nội dung câu hỏi..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                                        </div>
+                                                        <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
+                                                            <button type="button" onclick="toggleChapFolderQuestions('${browseId}', true)" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Chọn hết</button>
+                                                            <button type="button" onclick="toggleChapFolderQuestions('${browseId}', false)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Bỏ hết</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                                                        ${folderQs.map((q, qIdx) => {
+                                                            const checked = selectedSet.has(q.id);
+                                                            return `
+                                                                <label class="flex items-start gap-2.5 p-2 hover:bg-blue-50/50 cursor-pointer text-xs">
+                                                                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChapQuestionSelection('${q.id}')" class="mt-0.5 rounded border-slate-300 text-blue-700">
+                                                                    <span class="font-bold text-slate-500 shrink-0">#${qIdx + 1}</span>
+                                                                    <span class="text-slate-800 line-clamp-2">${escapeHTML(q.text)}</span>
+                                                                </label>
+                                                            `;
+                                                        }).join("") || '<p class="p-4 text-center text-xs text-slate-400">Không có câu hỏi nào trong thư mục này.</p>'}
+                                                    </div>
+                                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-extrabold text-xs">Đã chọn tổng: ${state.adminChapSelectedQIds.length} câu</span>
+                                                            ${state.adminChapSelectedQIds.length > 0 ? `<button type="button" onclick="state.adminChapSelectedQIds = []; renderApp();" class="text-xs font-bold text-slate-500 hover:text-red-600 underline">Xóa tất cả đã chọn</button>` : ''}
+                                                        </div>
+                                                        <button type="submit" class="py-2 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs transition">
+                                                            ${editingChap ? 'Cập nhật Chương' : 'Thêm Chương mới'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        })()}
                                     </div>
                                 </form>
 
@@ -3862,7 +4056,7 @@
                                                 </div>
                                                 <div class="flex items-center gap-1.5 shrink-0">
                                                     <button onclick="openAdminChapterInspector('${c.id}')" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs transition">Xem đề & Thống kê</button>
-                                                    <button onclick="state.adminEditingChapterId = '${c.id}'; renderApp();" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">Sửa</button>
+                                                    <button onclick="startEditChapter('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs">Sửa</button>
                                                     <button onclick="deleteChapter('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 font-bold text-xs">Xóa</button>
                                                 </div>
                                             </div>
@@ -4156,7 +4350,10 @@
                                     class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono">
                             </div>
 
-                            <div class="pt-1 flex justify-end">
+                            <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                                <button type="button" onclick="resetAuthorizedAdminDevice()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 font-bold text-xs transition">
+                                    Hủy liên kết thiết bị quản trị (để chuyển máy)
+                                </button>
                                 <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs shadow-xs transition">
                                     Lưu cài đặt & Đồng bộ
                                 </button>
@@ -4174,10 +4371,66 @@
                             <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-red-100 text-red-700">Chế độ Quản trị viên</span>
                             <h1 class="text-lg font-black text-slate-900 mt-1">Quản trị Hệ thống Luyện tập 560 Câu</h1>
                         </div>
-                        <button onclick="lockAdmin()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">
-                            Khóa quản trị
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button onclick="loadAdminCloudStats(true)" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition">
+                                Làm mới số liệu
+                            </button>
+                            <button onclick="lockAdmin()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">
+                                Khóa quản trị
+                            </button>
+                        </div>
                     </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase text-blue-700">Người đã vào trang web</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Đã nhập tên hoặc bấm Bỏ qua (Ẩn danh)</div>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-black text-blue-800">${state.adminCloudStats.visitors || 0}</div>
+                        </div>
+                        <div class="bg-white rounded-2xl border-2 border-red-200 p-4 shadow-xs flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase text-red-600">Tổng lượt làm tất cả các link</div>
+                                <button onclick="state.adminShowLinkStats = !state.adminShowLinkStats; renderApp();" class="text-[11px] font-bold text-blue-700 hover:underline mt-0.5">
+                                    ${state.adminShowLinkStats ? 'Thu gọn chi tiết từng link ▲' : 'Xem chi tiết lượt làm từng link ▼'}
+                                </button>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-black text-red-600">${state.adminCloudStats.totalAttempts || 0}</div>
+                        </div>
+                    </div>
+
+                    ${state.adminShowLinkStats ? `
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 screen-enter">
+                            <h3 class="font-extrabold text-sm text-slate-900">Tổng hợp lượt làm theo từng link (Bài chương & Thi thử)</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                ${state.data.subjects.map(s => {
+                                    const mockKey = "mock-" + s.id;
+                                    const mockCount = state.adminCloudStats.linkCounts[mockKey] || 0;
+                                    const chaps = s.chapters || [];
+                                    const subTotal = mockCount + chaps.reduce((acc, c) => acc + (state.adminCloudStats.linkCounts[c.id] || 0), 0);
+                                    return `
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                                            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+                                                <span class="font-extrabold text-xs text-slate-900">${escapeHTML(s.name)}</span>
+                                                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-extrabold text-[11px]">${subTotal} lượt</span>
+                                            </div>
+                                            ${chaps.map((c, idx) => `
+                                                <div class="flex items-center justify-between gap-2 text-xs text-slate-700">
+                                                    <span class="truncate">Link ${idx + 1}: ${escapeHTML(c.title)}</span>
+                                                    <span class="font-extrabold text-slate-900 shrink-0">${state.adminCloudStats.linkCounts[c.id] || 0} lượt</span>
+                                                </div>
+                                            `).join("") || '<p class="text-[11px] text-slate-400">Chưa có bài chương.</p>'}
+                                            <div class="flex items-center justify-between gap-2 text-xs text-red-700 pt-1 border-t border-slate-200/70">
+                                                <span class="font-bold truncate">Đề thi thử kết thúc học phần</span>
+                                                <span class="font-extrabold shrink-0">${mockCount} lượt</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join("")}
+                            </div>
+                        </div>
+                    ` : ''}
 
                     <div class="flex flex-wrap gap-2">
                         <button onclick="switchAdminTab('subjects')"
@@ -4337,6 +4590,49 @@
             renderApp();
         }
 
+        function setAdminChapSelectMode(mode) {
+            state.adminChapSelectMode = mode;
+            if (mode === "manual" && state.adminChapSelectedQIds.length === 0) {
+                const folderEl = document.getElementById("chap-source-folder");
+                if (folderEl && folderEl.value) {
+                    state.adminChapBrowseFolderId = folderEl.value;
+                }
+            }
+            renderApp();
+        }
+
+        function startEditChapter(chapId) {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            const chap = sub?.chapters?.find(c => c.id === chapId);
+            state.adminEditingChapterId = chapId;
+            if (chap) {
+                state.adminChapSelectedQIds = [...(chap.questionIds || [])].filter(id => Boolean(state.data.questions[id]));
+                state.adminChapSelectMode = (chap.selectionMode === "manual" || !chap.sourceFolderId) ? "manual" : "folder";
+                if (chap.sourceFolderId) state.adminChapBrowseFolderId = chap.sourceFolderId;
+            }
+            renderApp();
+        }
+
+        function toggleChapQuestionSelection(qId) {
+            const idx = state.adminChapSelectedQIds.indexOf(qId);
+            if (idx === -1) state.adminChapSelectedQIds.push(qId);
+            else state.adminChapSelectedQIds.splice(idx, 1);
+            renderApp();
+        }
+
+        function toggleChapFolderQuestions(folderId, selectAll) {
+            const folderQIds = Object.values(state.data.questions)
+                .filter(q => q.folderId === folderId)
+                .map(q => q.id);
+            const set = new Set(state.adminChapSelectedQIds);
+            folderQIds.forEach(id => {
+                if (selectAll) set.add(id);
+                else set.delete(id);
+            });
+            state.adminChapSelectedQIds = Array.from(set);
+            renderApp();
+        }
+
         async function saveChapterConfig(e) {
             e.preventDefault();
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
@@ -4345,11 +4641,24 @@
             const title = document.getElementById("chap-title-input").value.trim();
             const rangeText = document.getElementById("chap-range-input").value.trim();
             const duration = Math.max(1, parseInt(document.getElementById("chap-duration-input").value, 10) || 15);
-            const sourceFolderId = document.getElementById("chap-source-folder").value;
 
-            const linkedIds = Object.values(state.data.questions)
-                .filter(q => q.folderId === sourceFolderId)
-                .map(q => q.id);
+            let sourceFolderId = null;
+            let linkedIds = [];
+            let selectionMode = state.adminChapSelectMode;
+
+            if (selectionMode === "manual") {
+                linkedIds = state.adminChapSelectedQIds.filter(id => Boolean(state.data.questions[id]));
+                if (linkedIds.length === 0) {
+                    showToast("Vui lòng chọn ít nhất 1 câu hỏi từ thư viện!", "error");
+                    return;
+                }
+            } else {
+                const folderEl = document.getElementById("chap-source-folder");
+                sourceFolderId = folderEl ? folderEl.value : "";
+                linkedIds = Object.values(state.data.questions)
+                    .filter(q => q.folderId === sourceFolderId)
+                    .map(q => q.id);
+            }
 
             if (!sub.chapters) sub.chapters = [];
             if (state.adminEditingChapterId) {
@@ -4360,6 +4669,7 @@
                         title,
                         rangeText,
                         duration,
+                        selectionMode,
                         sourceFolderId,
                         questionIds: linkedIds
                     };
@@ -4371,11 +4681,14 @@
                     title,
                     rangeText,
                     duration,
+                    selectionMode,
                     sourceFolderId,
                     questionIds: linkedIds
                 });
             }
 
+            state.adminChapSelectedQIds = [];
+            state.adminChapSelectMode = "folder";
             await saveSystemBundleToCloud("Đã lưu chương luyện tập!");
             renderApp();
         }
@@ -4593,6 +4906,11 @@
                 return;
             }
             const prev = state.navHistory.pop();
+            const targetView = !prev ? "home" : prev.view;
+            if (state.isAdmin && targetView !== "admin") {
+                state.isAdmin = false;
+                sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+            }
             if (!prev) {
                 state.view = "home";
             } else {
@@ -4609,6 +4927,10 @@
             if (view === "admin" && !state.isAdmin) {
                 openAdminGate();
                 return;
+            }
+            if (state.isAdmin && view !== "admin") {
+                state.isAdmin = false;
+                sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
             }
             if (state.view === "exam" && state.session && view !== "exam") {
                 confirmExitSession();
@@ -4859,6 +5181,7 @@
             skipStudentProfile,
             finalizeSubmissionAuto,
             finalizeSubmissionWithName,
+            saveCurrentResultToHistory,
             toggleHistoryExamGroup,
             setResultFilter,
             retryWrongQuestions,
@@ -4870,9 +5193,11 @@
             closeAdminPinModal,
             submitAdminPin,
             lockAdmin,
+            resetAuthorizedAdminDevice,
             switchAdminTab,
             openAdminChapterInspector,
             closeAdminChapterInspector,
+            loadAdminCloudStats,
             refreshAdminInspectorData,
             exportChapterSubmissionsCSV,
             openAdminSubmissionDetail,
@@ -4883,6 +5208,10 @@
             removeSubjectDriveFile,
             saveSubjectUpdateNotice,
             clearSubjectUpdateNotice,
+            setAdminChapSelectMode,
+            startEditChapter,
+            toggleChapQuestionSelection,
+            toggleChapFolderQuestions,
             saveChapterConfig,
             deleteChapter,
             addMockMatrixRow,
