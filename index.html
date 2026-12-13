@@ -884,15 +884,16 @@
 
                     if (hasLocalCache && remoteUpdatedAt && remoteUpdatedAt === state.data.updatedAt) {
                         localStorage.setItem(LOCAL_KEYS.CACHE_TIME, String(Date.now()));
+                    } else if (hasLocalCache && state.data.updatedAt && remoteUpdatedAt && state.data.updatedAt > remoteUpdatedAt) {
+                        // Giữ dữ liệu mới hơn đang nằm ở bộ nhớ cục bộ và tự đồng bộ lên Firebase theo từng gói nhỏ
+                        await saveSystemBundleToCloud("Đã tự động đồng bộ dữ liệu mới lên Firebase!");
                     } else {
-                        const mainDocRef = doc(db, "lt560_config", "main_bundle");
-                        const snap = await getDoc(mainDocRef);
-                        if (snap.exists()) {
-                            state.data = normalizeSystemData(snap.data());
+                        const cloudBundle = await loadSystemBundleFromCloud();
+                        if (cloudBundle) {
+                            state.data = cloudBundle;
                             saveLocalCache();
                         } else {
-                            await setDoc(mainDocRef, state.data);
-                            await setDoc(doc(db, "lt560_config", "meta"), { updatedAt: state.data.updatedAt });
+                            await saveSystemBundleToCloud("Đã khởi tạo dữ liệu lên Firebase!");
                         }
                     }
                 }
@@ -973,6 +974,55 @@
             } catch (e) {}
         }
 
+        function buildQuestionChunks(questionsMap, maxChunkBytes = 420000) {
+            const entries = Object.entries(questionsMap || {});
+            if (entries.length === 0) return [];
+            const encoder = new TextEncoder();
+            const chunks = [];
+            let currentChunk = {};
+            let currentBytes = 2;
+            for (const [qId, qObj] of entries) {
+                const entryStr = JSON.stringify(qId) + ":" + JSON.stringify(qObj) + ",";
+                const entryBytes = encoder.encode(entryStr).length;
+                if (currentBytes + entryBytes > maxChunkBytes && Object.keys(currentChunk).length > 0) {
+                    chunks.push(currentChunk);
+                    currentChunk = {};
+                    currentBytes = 2;
+                }
+                currentChunk[qId] = qObj;
+                currentBytes += entryBytes;
+            }
+            if (Object.keys(currentChunk).length > 0) {
+                chunks.push(currentChunk);
+            }
+            return chunks;
+        }
+
+        async function loadSystemBundleFromCloud() {
+            const mainDocRef = doc(db, "lt560_config", "main_bundle");
+            const snap = await getDoc(mainDocRef);
+            if (!snap.exists()) return null;
+            const mainData = snap.data() || {};
+            const mergedQuestions = (mainData.questions && typeof mainData.questions === "object")
+                ? { ...mainData.questions }
+                : {};
+            const chunkCount = Number(mainData.questionChunkCount || 0);
+            if (mainData.isChunkedQuestions && chunkCount > 0) {
+                const chunkSnaps = await Promise.all(
+                    Array.from({ length: chunkCount }, (_, i) => getDoc(doc(db, "lt560_config", `q_chunk_${i}`)))
+                );
+                chunkSnaps.forEach(cs => {
+                    if (cs.exists()) {
+                        const cData = cs.data();
+                        if (cData && cData.questions && typeof cData.questions === "object") {
+                            Object.assign(mergedQuestions, cData.questions);
+                        }
+                    }
+                });
+            }
+            return normalizeSystemData({ ...mainData, questions: mergedQuestions });
+        }
+
         async function refreshCloudDataManually() {
             if (!db) {
                 showToast("Chưa kết nối được máy chủ Firebase.", "error");
@@ -980,9 +1030,9 @@
             }
             try {
                 showToast("Đang đồng bộ dữ liệu mới nhất...");
-                const snap = await getDoc(doc(db, "lt560_config", "main_bundle"));
-                if (snap.exists()) {
-                    state.data = normalizeSystemData(snap.data());
+                const cloudBundle = await loadSystemBundleFromCloud();
+                if (cloudBundle) {
+                    state.data = cloudBundle;
                     saveLocalCache();
                     state.isCloudReady = true;
                     updateCloudIndicator(true);
@@ -999,17 +1049,38 @@
             saveLocalCache();
             if (db) {
                 try {
-                    await Promise.all([
-                        setDoc(doc(db, "lt560_config", "main_bundle"), state.data),
-                        setDoc(doc(db, "lt560_config", "meta"), { updatedAt: state.data.updatedAt })
-                    ]);
+                    const chunks = buildQuestionChunks(state.data.questions, 420000);
+                    const coreBundle = {
+                        ...state.data,
+                        questions: {},
+                        isChunkedQuestions: true,
+                        questionChunkCount: chunks.length
+                    };
+                    const writePromises = chunks.map((chunkObj, idx) =>
+                        setDoc(doc(db, "lt560_config", `q_chunk_${idx}`), {
+                            index: idx,
+                            updatedAt: state.data.updatedAt,
+                            questions: chunkObj
+                        })
+                    );
+                    writePromises.push(
+                        setDoc(doc(db, "lt560_config", "main_bundle"), coreBundle),
+                        setDoc(doc(db, "lt560_config", "meta"), {
+                            updatedAt: state.data.updatedAt,
+                            questionChunkCount: chunks.length
+                        })
+                    );
+                    await Promise.all(writePromises);
                     state.isCloudReady = true;
                     updateCloudIndicator(true);
                     showToast(successMessage);
                     return true;
                 } catch (e) {
                     console.error("Lỗi ghi Firestore:", e);
-                    showToast("Lỗi ghi lên Firebase! Kiểm tra Rules Firestore (allow read, write: if true;).", "error");
+                    const reason = e?.code === "permission-denied"
+                        ? "Kiểm tra Rules Firestore (allow read, write: if true;)."
+                        : (e?.message || "Lỗi kết nối máy chủ Firebase.");
+                    showToast("Lỗi ghi lên Firebase: " + reason, "error");
                     return false;
                 }
             } else {
