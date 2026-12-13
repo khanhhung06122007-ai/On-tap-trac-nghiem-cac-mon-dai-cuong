@@ -207,15 +207,15 @@
                 <div class="space-y-2">
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">2. Tùy chọn thứ tự câu hỏi & đáp án</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div onclick="setPendingShuffle(false)" id="card-shuffle-false"
-                            class="p-2.5 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition flex items-center gap-2">
-                            <i data-lucide="list-ordered" class="w-4 h-4 text-blue-700 shrink-0"></i>
-                            <div class="text-xs font-bold text-slate-800">Giữ nguyên thứ tự gốc</div>
-                        </div>
                         <div onclick="setPendingShuffle(true)" id="card-shuffle-true"
                             class="p-2.5 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition flex items-center gap-2">
                             <i data-lucide="shuffle" class="w-4 h-4 text-red-600 shrink-0"></i>
                             <div class="text-xs font-bold text-slate-800">Xáo trộn câu hỏi & đáp án</div>
+                        </div>
+                        <div onclick="setPendingShuffle(false)" id="card-shuffle-false"
+                            class="p-2.5 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition flex items-center gap-2">
+                            <i data-lucide="list-ordered" class="w-4 h-4 text-blue-700 shrink-0"></i>
+                            <div class="text-xs font-bold text-slate-800">Giữ nguyên thứ tự gốc</div>
                         </div>
                     </div>
                 </div>
@@ -535,7 +535,7 @@
             zaloLink: DEFAULT_ZALO_LINK,
             logoDataUrl: "",
             adminPinHash: DEFAULT_ADMIN_PIN_HASH,
-            authorizedAdminDeviceHash: "",
+            authorizedAdminDeviceHashes: [],
             subjects: [
                 {
                     id: "sub-triet",
@@ -827,7 +827,9 @@
                 zaloLink: raw.zaloLink || DEFAULT_ZALO_LINK,
                 logoDataUrl: raw.logoDataUrl || "",
                 adminPinHash: raw.adminPinHash || DEFAULT_ADMIN_PIN_HASH,
-                authorizedAdminDeviceHash: raw.authorizedAdminDeviceHash || "",
+                authorizedAdminDeviceHashes: Array.isArray(raw.authorizedAdminDeviceHashes)
+                    ? raw.authorizedAdminDeviceHashes.filter(Boolean).slice(0, 2)
+                    : (raw.authorizedAdminDeviceHash ? [raw.authorizedAdminDeviceHash] : []),
                 subjects,
                 folders: Array.isArray(raw.folders) ? raw.folders : INITIAL_SYSTEM_DATA.folders,
                 questions: raw.questions && typeof raw.questions === "object" ? raw.questions : INITIAL_SYSTEM_DATA.questions,
@@ -1469,7 +1471,7 @@
 
             state.pendingTarget = { type: "chapter", subjectId, chapterId };
             state.pendingMode = null;
-            state.pendingShuffle = true;
+            state.pendingShuffle = null;
 
             document.getElementById("modal-exam-badge").textContent = sub.name;
             document.getElementById("modal-exam-title").textContent = chap.title;
@@ -1480,7 +1482,7 @@
             `;
 
             setPendingMode(null);
-            setPendingShuffle(true);
+            setPendingShuffle(null);
 
             const modal = document.getElementById("start-modal");
             modal.classList.remove("hidden");
@@ -1513,10 +1515,10 @@
             const fCard = document.getElementById("card-shuffle-false");
             const tCard = document.getElementById("card-shuffle-true");
             if (fCard && tCard) {
-                fCard.className = !shouldShuffle
+                fCard.className = shouldShuffle === false
                     ? "p-2.5 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition flex items-center gap-2"
                     : "p-2.5 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition flex items-center gap-2";
-                tCard.className = shouldShuffle
+                tCard.className = shouldShuffle === true
                     ? "p-2.5 rounded-xl border-2 border-red-600 bg-red-50/70 cursor-pointer transition flex items-center gap-2"
                     : "p-2.5 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition flex items-center gap-2";
             }
@@ -1576,6 +1578,10 @@
             if (!target || target.type !== "chapter") return;
             if (!state.pendingMode) {
                 showToast("Vui lòng chọn Chế độ Luyện tập hoặc Chế độ Kiểm tra!", "error");
+                return;
+            }
+            if (state.pendingShuffle === null || state.pendingShuffle === undefined) {
+                showToast("Vui lòng chọn Xáo trộn hoặc Giữ nguyên thứ tự câu hỏi!", "error");
                 return;
             }
 
@@ -1875,6 +1881,11 @@
                 <span id="practice-solved-counter" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-extrabold">
                     Đã qua: ${solvedCount}/${total}
                 </span>
+                <button type="button" onclick="confirmSubmitBeforeFinish()"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-xs transition">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                    <span>Nộp bài</span>
+                </button>
             `;
 
             return `
@@ -2421,7 +2432,9 @@
         function confirmSubmitBeforeFinish() {
             const s = state.session;
             if (!s) return;
-            const unanswered = s.questions.filter(q => q.userAnswer === null).length;
+            const unanswered = s.mode === "practice"
+                ? s.questions.filter(q => !q.practiceSolved && q.userAnswer === null).length
+                : s.questions.filter(q => q.userAnswer === null).length;
             const msg = unanswered > 0
                 ? `Bạn còn ${unanswered} câu chưa chọn đáp án. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
                 : "Bạn đã hoàn thành tất cả các câu hỏi. Xác nhận nộp bài để xem điểm và lời giải?";
@@ -2717,52 +2730,54 @@
                             </div>
                         </div>
 
-                        <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
-                            <div class="flex flex-wrap gap-1.5">
-                                <button onclick="setResultFilter('all')"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
-                                    Tất cả câu (${res.totalQuestions})
-                                </button>
-                                <button onclick="setResultFilter('wrong')"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'wrong' ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-700 hover:bg-red-50'}">
-                                    Xem những câu sai (${wrongQuestionsList.length})
-                                </button>
-                                <button onclick="setResultFilter('correct')"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
-                                    Xem những câu đúng (${res.correctCount})
-                                </button>
-                                <button onclick="setResultFilter('original')"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'original' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
-                                    Xem đề gốc không đổi thứ tự
-                                </button>
-                            </div>
-
-                            <div class="flex flex-wrap gap-2">
+                        <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                            <div class="flex flex-wrap items-center gap-2">
                                 ${res.isSavedToHistory === false ? `
                                     <button onclick="saveCurrentResultToHistory()"
-                                        class="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 transition">
+                                        class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
                                         <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
                                         <span>Lưu bài làm vào lịch sử</span>
                                     </button>
                                 ` : `
-                                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center gap-1">
+                                    <span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center gap-1.5">
                                         <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                                         <span>Đã lưu vào lịch sử</span>
                                     </span>
                                 `}
                                 ${wrongQuestionsList.length > 0 ? `
                                     <button onclick="retryWrongQuestions()"
-                                        class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white text-xs font-extrabold shadow-xs flex items-center gap-1 transition">
+                                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                         <span>Làm lại những câu hỏi sai (${wrongQuestionsList.length})</span>
                                     </button>
                                 ` : ''}
-                                <button onclick="openSubject('${res.subjectId}', null)"
-                                    class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700">
-                                    Quay lại giao diện học phần
+                                <button onclick="redoExamFromResult()"
+                                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                    <span>Làm lại đề thi</span>
                                 </button>
                             </div>
+
                         </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center gap-2">
+                        <button onclick="setResultFilter('all')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                            Tất cả câu (${res.totalQuestions})
+                        </button>
+                        <button onclick="setResultFilter('correct')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
+                            Câu hỏi đúng (${res.correctCount})
+                        </button>
+                        <button onclick="setResultFilter('wrong')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'wrong' ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-700 hover:bg-red-50'}">
+                            Câu hỏi sai (${wrongQuestionsList.length})
+                        </button>
+                        <button onclick="setResultFilter('original')"
+                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'original' ? 'bg-slate-900 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                            Xem đề gốc không đổi thứ tự
+                        </button>
                     </div>
 
                     <div class="space-y-3.5">
@@ -2770,6 +2785,16 @@
                     </div>
                 </div>
             `;
+        }
+
+        function redoExamFromResult() {
+            const res = state.currentResult;
+            if (!res) return;
+            if (res.examId && !String(res.examId).startsWith("mock-")) {
+                openChapterModal(res.subjectId, res.examId);
+            } else {
+                launchDirectMockExam(res.subjectId);
+            }
         }
 
         function setResultFilter(filter) {
@@ -3338,30 +3363,35 @@
             }
 
             const myDeviceHash = sha256Hex(getOrCreateDeviceId());
-            if (state.data.authorizedAdminDeviceHash && state.data.authorizedAdminDeviceHash !== myDeviceHash) {
-                showToast("Thiết bị này không có quyền Quản trị viên! Chỉ máy chủ đã liên kết mới được vào.", "error");
+            const boundList = Array.isArray(state.data.authorizedAdminDeviceHashes)
+                ? state.data.authorizedAdminDeviceHashes
+                : [];
+
+            if (!boundList.includes(myDeviceHash) && boundList.length >= 2) {
+                showToast("Đã đủ tối đa 2 thiết bị Quản trị viên! Thiết bị này không có quyền truy cập.", "error");
                 return;
             }
 
             state.isAdmin = true;
             closeAdminPinModal();
 
-            if (!state.data.authorizedAdminDeviceHash) {
-                state.data.authorizedAdminDeviceHash = myDeviceHash;
-                await saveSystemBundleToCloud("Đăng nhập thành công & đã khóa quyền Quản trị cho riêng máy này!");
+            if (!boundList.includes(myDeviceHash)) {
+                state.data.authorizedAdminDeviceHashes = [...boundList, myDeviceHash];
+                await saveSystemBundleToCloud(`Đăng nhập thành công & đã liên kết thiết bị quản trị (${state.data.authorizedAdminDeviceHashes.length}/2)!`);
             } else {
                 showToast("Đăng nhập Quản trị viên thành công!");
             }
+            loadAdminCloudStats(true);
             navigateTo("admin");
         }
 
         async function resetAuthorizedAdminDevice() {
             showConfirmDialog(
                 "Hủy liên kết thiết bị quản trị?",
-                "Sau khi hủy, máy khác có mã PIN sẽ có thể đăng nhập và trở thành thiết bị quản trị mới. Bạn có chắc chắn?",
+                "Sau khi hủy, cả 2 suất thiết bị quản trị sẽ được làm mới để bạn liên kết lại (tối đa 2 máy). Bạn có chắc chắn?",
                 async () => {
-                    state.data.authorizedAdminDeviceHash = "";
-                    await saveSystemBundleToCloud("Đã hủy liên kết thiết bị quản trị!");
+                    state.data.authorizedAdminDeviceHashes = [];
+                    await saveSystemBundleToCloud("Đã hủy liên kết các thiết bị quản trị!");
                     lockAdmin();
                 }
             );
@@ -4352,7 +4382,7 @@
 
                             <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
                                 <button type="button" onclick="resetAuthorizedAdminDevice()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 font-bold text-xs transition">
-                                    Hủy liên kết thiết bị quản trị (để chuyển máy)
+                                    Hủy liên kết thiết bị quản trị (${(state.data.authorizedAdminDeviceHashes || []).length}/2 máy)
                                 </button>
                                 <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs shadow-xs transition">
                                     Lưu cài đặt & Đồng bộ
@@ -5183,6 +5213,7 @@
             finalizeSubmissionWithName,
             saveCurrentResultToHistory,
             toggleHistoryExamGroup,
+            redoExamFromResult,
             setResultFilter,
             retryWrongQuestions,
             openSavedHistoryDetail,
