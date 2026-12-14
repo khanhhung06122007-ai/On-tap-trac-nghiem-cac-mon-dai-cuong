@@ -23,6 +23,11 @@
         :root {
             color-scheme: light;
         }
+        @media (min-width: 1024px) {
+            html {
+                font-size: clamp(15px, 0.55vw + 9px, 20px);
+            }
+        }
         body {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             background-color: #f1f5f9;
@@ -646,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v17";
+        const APP_BUILD_VERSION = "2026-12-14-v19";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -930,7 +935,7 @@
                 }, { merge: true }).catch(() => {});
             }
 
-            showToast(`Chúc mừng! Bạn đã đạt điểm 10 ở tất cả các chặng môn ${sub.name} và được ghi tên lên Bảng Vinh Danh!`);
+            showToast(`Chúc mừng! Bạn đã đạt điểm 10 ở tất cả các đề môn ${sub.name} và được ghi tên lên Bảng Vinh Danh!`);
         }
 
         async function loadGlobalHallOfFame(force = false) {
@@ -2151,7 +2156,7 @@
                                         </span>
                                         <div>
                                             <h2 class="font-black text-base sm:text-lg text-slate-900">Bảng Vinh Danh</h2>
-                                            <p class="text-xs text-slate-600">Vinh danh học viên đạt điểm 10 ở tất cả các chặng của học phần này.</p>
+                                            <p class="text-xs text-slate-600">Vinh danh học viên đạt điểm 10 ở tất cả các đề của học phần này.</p>
                                         </div>
                                     </div>
                                     <button type="button" onclick="loadGlobalHallOfFame(true)"
@@ -2185,7 +2190,7 @@
                                                         <td class="py-2.5 px-3">
                                                             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
                                                                 <i data-lucide="award" class="w-3 h-3"></i>
-                                                                <span>10đ mọi chặng</span>
+                                                                <span>10đ mọi đề</span>
                                                             </span>
                                                         </td>
                                                     </tr>
@@ -2195,7 +2200,7 @@
                                     </div>
                                 ` : `
                                     <div class="bg-white/85 rounded-xl border border-dashed border-amber-300 px-4 py-4 text-center text-xs sm:text-sm text-slate-500 font-medium">
-                                        Chưa có học viên nào được vinh danh ở học phần ${escapeHTML(sub.name)}. Hãy hoàn thành điểm 10 ở tất cả các chặng để ghi tên lên bảng nhé!
+                                        Chưa có học viên nào được vinh danh ở học phần ${escapeHTML(sub.name)}. Hãy hoàn thành điểm 10 ở tất cả các đề để ghi tên lên bảng nhé!
                                     </div>
                                 `}
                             </div>
@@ -2684,7 +2689,7 @@
 
             return `
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-5 items-start">
-                    <div class="lg:col-span-6 space-y-2 lg:max-h-[calc(100vh-225px)] lg:overflow-y-auto lg:pr-1">
+                    <div class="lg:col-span-6 space-y-2 lg:max-h-[calc(100vh-14.5rem)] lg:overflow-y-auto lg:pr-1">
                         <div class="flex items-center justify-between gap-2">
                             <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
                                 Câu ${s.currentIndex + 1} / ${total}
@@ -2699,7 +2704,7 @@
                         </div>
                     </div>
 
-                    <div id="practice-explanation-slot" class="lg:col-span-6 lg:max-h-[calc(100vh-225px)] lg:overflow-y-auto lg:pr-1">
+                    <div id="practice-explanation-slot" class="lg:col-span-6 lg:max-h-[calc(100vh-14.5rem)] lg:overflow-y-auto lg:pr-1">
                         ${showExplanation ? buildExplanationWithZaloHTML(s.examTitle, s.currentIndex + 1, q, statusBanner) : emptyExpPlaceholder}
                     </div>
                 </div>
