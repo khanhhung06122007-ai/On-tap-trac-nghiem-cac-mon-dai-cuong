@@ -611,7 +611,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v2";
+        const APP_BUILD_VERSION = "2026-12-14-v3";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4451,11 +4451,29 @@
                 ).join("");
 
                 const editingChap = sub?.chapters?.find(c => c.id === state.adminEditingChapterId) || null;
-                const subFolders = state.data.folders.filter(f => f.parentId !== null);
-                const inferredFirstQFolder = (editingChap && Array.isArray(editingChap.questionIds) && editingChap.questionIds.length > 0)
-                    ? (state.data.questions[editingChap.questionIds[0]]?.folderId || "")
-                    : "";
-                const activeChapFolderId = (editingChap && (editingChap.sourceFolderId || inferredFirstQFolder)) || "";
+                const subFolders = state.data.folders.filter(f =>
+                    f.parentId !== null || Object.values(state.data.questions).some(q => q.folderId === f.id)
+                );
+
+                let activeChapFolderId = "";
+                if (editingChap) {
+                    if (editingChap.sourceFolderId && subFolders.some(f => f.id === editingChap.sourceFolderId)) {
+                        activeChapFolderId = editingChap.sourceFolderId;
+                    } else if (Array.isArray(editingChap.questionIds)) {
+                        const firstValidQ = editingChap.questionIds.map(qid => state.data.questions[qid]).find(Boolean);
+                        if (firstValidQ && firstValidQ.folderId && subFolders.some(f => f.id === firstValidQ.folderId)) {
+                            activeChapFolderId = firstValidQ.folderId;
+                        }
+                    }
+                }
+                if (!activeChapFolderId && sub) {
+                    const subWords = (sub.name || "").toLowerCase().split(/\s+/).filter(w => w.length > 2);
+                    const matchedRoot = state.data.folders.find(rf =>
+                        rf.parentId === null && subWords.some(w => (rf.name || "").toLowerCase().includes(w))
+                    );
+                    const firstSubChild = matchedRoot ? subFolders.find(f => f.parentId === matchedRoot.id) : null;
+                    if (firstSubChild) activeChapFolderId = firstSubChild.id;
+                }
 
                 const folderOptionsHTML = subFolders.map(f => {
                     const parent = state.data.folders.find(p => p.id === f.parentId);
