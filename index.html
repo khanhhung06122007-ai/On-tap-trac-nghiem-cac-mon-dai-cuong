@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v19";
+        const APP_BUILD_VERSION = "2026-12-14-v20";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -926,7 +926,8 @@
 
             const exIdx = state.globalHallOfFame.findIndex(x => x.key === entryKey || (x.deviceId === devId && x.subjectId === subjectId));
             if (exIdx >= 0) state.globalHallOfFame[exIdx] = entry;
-            else state.globalHallOfFame.push(entry);
+            else state.globalHallOfFame.unshift(entry);
+            state.globalHallOfFame.sort((a, b) => (b.achievedAt || 0) - (a.achievedAt || 0));
 
             if (db) {
                 setDoc(doc(db, "lt560_stats", "hof_global"), {
@@ -953,12 +954,17 @@
                         });
                     }
                 }
-                list.sort((a, b) => (a.achievedAt || 0) - (b.achievedAt || 0));
+                list.sort((a, b) => (b.achievedAt || 0) - (a.achievedAt || 0));
                 state.globalHallOfFame = list;
                 if (state.view === "subject" || state.view === "home") {
                     renderApp();
                 }
             } catch (e) {}
+        }
+        function toggleSubjectHofExpanded(subjectId) {
+            if (!state.hofExpandedMap) state.hofExpandedMap = {};
+            state.hofExpandedMap[subjectId] = !state.hofExpandedMap[subjectId];
+            renderApp();
         }
         function getOrCreateDeviceId() {
             let id = localStorage.getItem(LOCAL_KEYS.DEVICE_ID);
@@ -2146,7 +2152,13 @@
                         if (!state.globalHallOfFameLoaded && db) {
                             loadGlobalHallOfFame(false);
                         }
-                        const subjHofList = (state.globalHallOfFame || []).filter(entry => entry.subjectId === sub.id);
+                        const subjHofList = (state.globalHallOfFame || [])
+                            .filter(entry => entry.subjectId === sub.id)
+                            .slice()
+                            .sort((a, b) => (b.achievedAt || 0) - (a.achievedAt || 0));
+                        const isHofExpanded = Boolean(state.hofExpandedMap && state.hofExpandedMap[sub.id]);
+                        const visibleHofList = isHofExpanded ? subjHofList : subjHofList.slice(0, 3);
+                        const hiddenHofCount = Math.max(0, subjHofList.length - 3);
                         return `
                             <div class="bg-gradient-to-br from-amber-50/95 via-white to-yellow-50/80 rounded-2xl border-2 border-amber-300 p-4 sm:p-5 shadow-xs space-y-3">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2178,7 +2190,7 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${subjHofList.map((entry, idx) => `
+                                                ${visibleHofList.map((entry, idx) => `
                                                     <tr class="border-b border-amber-100 last:border-b-0 hover:bg-amber-50/40">
                                                         <td class="py-2.5 px-3 text-center">
                                                             <span class="w-6 h-6 rounded-full inline-flex items-center justify-center font-black text-xs ${idx === 0 ? 'bg-amber-400 text-slate-900' : (idx === 1 ? 'bg-slate-200 text-slate-800' : (idx === 2 ? 'bg-orange-200 text-orange-900' : 'bg-amber-50 text-amber-800'))}">
@@ -2198,6 +2210,15 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                    ${hiddenHofCount > 0 ? `
+                                        <div class="flex justify-center pt-0.5">
+                                            <button type="button" onclick="toggleSubjectHofExpanded('${sub.id}')"
+                                                class="px-4 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs flex items-center gap-1.5 transition shadow-2xs">
+                                                <i data-lucide="${isHofExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                                                <span>${isHofExpanded ? 'Thu gọn danh sách' : `Xem thêm (${hiddenHofCount} bạn nữa)`}</span>
+                                            </button>
+                                        </div>
+                                    ` : ''}
                                 ` : `
                                     <div class="bg-white/85 rounded-xl border border-dashed border-amber-300 px-4 py-4 text-center text-xs sm:text-sm text-slate-500 font-medium">
                                         Chưa có học viên nào được vinh danh ở học phần ${escapeHTML(sub.name)}. Hãy hoàn thành điểm 10 ở tất cả các đề để ghi tên lên bảng nhé!
@@ -6345,6 +6366,7 @@
             closeWelcomeProfileModal,
             forceReloadLatestWebApp,
             loadGlobalHallOfFame,
+            toggleSubjectHofExpanded,
             finalizeSubmissionAuto,
             finalizeSubmissionWithName,
             saveCurrentResultToHistory,
