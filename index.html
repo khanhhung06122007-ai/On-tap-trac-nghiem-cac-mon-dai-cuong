@@ -646,7 +646,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v11";
+        const APP_BUILD_VERSION = "2026-12-14-v12";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2018,9 +2018,9 @@
                 let cumEnd = 0;
                 const subjTreeStage = getPercentTreeStage(subjProg.done, subjProg.total);
                 const segmentedBarHTML = subjProg.chapters.length > 0 ? `
-                    <div class="bg-white rounded-2xl border-2 border-blue-200 p-4 sm:p-5 shadow-xs space-y-4">
-                        <div class="flex flex-col items-center text-center gap-2.5">
-                            <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 p-2 shadow-sm">
+                    <div class="bg-white rounded-2xl border-2 border-blue-200 p-3.5 sm:p-4 shadow-xs space-y-3">
+                        <div class="flex flex-col items-center text-center gap-2">
+                            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 p-1.5 shadow-xs">
                                 ${renderCuteTreeSVG(subjTreeStage.visualStep)}
                             </div>
                             <div class="space-y-1 max-w-md">
