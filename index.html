@@ -220,14 +220,6 @@
                 <div class="space-y-2">
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">1. Chọn hình thức làm bài</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div onclick="setPendingMode('practice')" id="card-mode-practice"
-                            class="p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition">
-                            <div class="font-bold text-xs sm:text-sm text-blue-900 flex items-center gap-1.5">
-                                <i data-lucide="zap" class="w-4 h-4 text-blue-700"></i>
-                                <span>Chế độ Luyện tập</span>
-                            </div>
-                            <p class="text-[11px] text-slate-600 mt-1">Không tính giờ. Làm từng câu, chọn sai hiện hướng dẫn giải & chọn lại đến khi đúng.</p>
-                        </div>
                         <div onclick="setPendingMode('exam')" id="card-mode-exam"
                             class="p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-red-700 flex items-center gap-1.5">
@@ -235,6 +227,14 @@
                                 <span>Chế độ Kiểm tra</span>
                             </div>
                             <p class="text-[11px] text-slate-600 mt-1">Đếm ngược thời gian. Nộp bài xong mới xem điểm, đáp án & hướng dẫn giải.</p>
+                        </div>
+                        <div onclick="setPendingMode('practice')" id="card-mode-practice"
+                            class="p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition">
+                            <div class="font-bold text-xs sm:text-sm text-blue-900 flex items-center gap-1.5">
+                                <i data-lucide="zap" class="w-4 h-4 text-blue-700"></i>
+                                <span>Chế độ Luyện tập</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1">Không tính giờ. Làm từng câu, chọn sai hiện hướng dẫn giải & chọn lại đến khi đúng.</p>
                         </div>
                     </div>
                 </div>
@@ -646,7 +646,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v14";
+        const APP_BUILD_VERSION = "2026-12-14-v16";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4388,7 +4388,7 @@
         async function loadCloudSubmissionsOnce(force = false) {
             if (!db || (state.cloudSubmissionsLoaded && !force)) return;
             try {
-                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(300)));
+                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(1500)));
                 const list = [];
                 snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                 list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -4396,13 +4396,28 @@
                 state.cloudSubmissionsLoaded = true;
             } catch (e) {
                 try {
-                    const snap = await getDocs(query(collection(db, "submissions"), limit(300)));
+                    const snap = await getDocs(query(collection(db, "submissions"), limit(1500)));
                     const list = [];
                     snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                     list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
                     state.cloudSubmissions = list;
                     state.cloudSubmissionsLoaded = true;
                 } catch (e2) {}
+            }
+        }
+
+        async function loadChapterSubmissions(chapId) {
+            if (!db || !chapId) return;
+            try {
+                const snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(1500)));
+                const mapById = new Map((state.cloudSubmissions || []).map(x => [x.docId, x]));
+                snap.forEach(d => mapById.set(d.id, { docId: d.id, ...d.data() }));
+                const merged = Array.from(mapById.values());
+                merged.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                state.cloudSubmissions = merged;
+                state.cloudSubmissionsLoaded = true;
+            } catch (e) {
+                await loadCloudSubmissionsOnce(true);
             }
         }
 
@@ -4418,7 +4433,7 @@
             state.adminQuestionsLimit = 30;
             renderApp();
             if (db) {
-                await loadCloudSubmissionsOnce(true);
+                await loadChapterSubmissions(chapId);
                 if (state.adminInspectChapterId === chapId) {
                     renderApp();
                 }
@@ -4431,7 +4446,11 @@
         }
 
         async function refreshAdminInspectorData() {
-            await loadCloudSubmissionsOnce(true);
+            if (state.adminInspectChapterId) {
+                await loadChapterSubmissions(state.adminInspectChapterId);
+            } else {
+                await loadCloudSubmissionsOnce(true);
+            }
             showToast("Đã cập nhật dữ liệu bài làm mới nhất!");
             renderApp();
         }
