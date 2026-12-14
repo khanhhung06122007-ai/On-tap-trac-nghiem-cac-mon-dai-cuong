@@ -384,7 +384,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import {
-            getFirestore, doc, getDoc, setDoc, updateDoc, addDoc,
+            getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
             collection, getDocs, increment, query, limit, where, orderBy
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -646,7 +646,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v16";
+        const APP_BUILD_VERSION = "2026-12-14-v17";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4406,10 +4406,19 @@
             }
         }
 
-        async function loadChapterSubmissions(chapId) {
+        async function loadChapterSubmissions(chapId, limitCount = 300) {
             if (!db || !chapId) return;
+            if (!state.adminChapterLimitMap) state.adminChapterLimitMap = {};
+            if (!state.adminChapterHasMoreMap) state.adminChapterHasMoreMap = {};
+            state.adminChapterLimitMap[chapId] = limitCount;
             try {
-                const snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(1500)));
+                let snap;
+                try {
+                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), orderBy("timestamp", "desc"), limit(limitCount)));
+                } catch (idxErr) {
+                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(limitCount)));
+                }
+                state.adminChapterHasMoreMap[chapId] = snap.size >= limitCount;
                 const mapById = new Map((state.cloudSubmissions || []).map(x => [x.docId, x]));
                 snap.forEach(d => mapById.set(d.id, { docId: d.id, ...d.data() }));
                 const merged = Array.from(mapById.values());
@@ -4419,6 +4428,41 @@
             } catch (e) {
                 await loadCloudSubmissionsOnce(true);
             }
+        }
+
+        async function loadMoreChapterSubmissions(chapId) {
+            const cur = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
+            await loadChapterSubmissions(chapId, cur + 300);
+            renderApp();
+        }
+
+        function cleanupOldChapterSubmissions(chapId) {
+            if (!db || !chapId) return;
+            const cutoffTs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+            const oldOnes = (state.cloudSubmissions || []).filter(s =>
+                s.examId === chapId && s.docId && Number(s.timestamp || 0) > 0 && Number(s.timestamp) < cutoffTs
+            );
+            if (oldOnes.length === 0) {
+                showToast("Không có bài làm nào cũ hơn 30 ngày trong danh sách đang tải!");
+                return;
+            }
+            showConfirmDialog(
+                "Dọn dẹp bài làm cũ (> 30 ngày)",
+                `Xóa ${oldOnes.length} bài làm đã nộp hơn 30 ngày trước của link này để giải phóng dung lượng Firestore? (Tổng lượt làm trên bộ đếm vẫn giữ nguyên.)`,
+                async () => {
+                    try {
+                        for (const item of oldOnes) {
+                            await deleteDoc(doc(db, "submissions", item.docId));
+                        }
+                        const delSet = new Set(oldOnes.map(x => x.docId));
+                        state.cloudSubmissions = (state.cloudSubmissions || []).filter(x => !delSet.has(x.docId));
+                        showToast(`Đã dọn sạch ${oldOnes.length} bài làm cũ hơn 30 ngày!`);
+                        renderApp();
+                    } catch (e) {
+                        showToast("Không thể xóa trên Firestore: " + (e.message || e), true);
+                    }
+                }
+            );
         }
 
         async function switchAdminTab(tab) {
@@ -4433,7 +4477,8 @@
             state.adminQuestionsLimit = 30;
             renderApp();
             if (db) {
-                await loadChapterSubmissions(chapId);
+                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
+                await loadChapterSubmissions(chapId, lim);
                 if (state.adminInspectChapterId === chapId) {
                     renderApp();
                 }
@@ -4447,7 +4492,8 @@
 
         async function refreshAdminInspectorData() {
             if (state.adminInspectChapterId) {
-                await loadChapterSubmissions(state.adminInspectChapterId);
+                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[state.adminInspectChapterId]) || 300;
+                await loadChapterSubmissions(state.adminInspectChapterId, lim);
             } else {
                 await loadCloudSubmissionsOnce(true);
             }
@@ -4643,15 +4689,24 @@
                     </div>
                 `;
             } else if (state.adminInspectSubTab === "submissions") {
+                const hasMoreChapSubs = Boolean(state.adminChapterHasMoreMap && state.adminChapterHasMoreMap[chap.id]);
+                const totalShardCount = Math.max(matchedSubmissions.length, (state.adminCloudStats?.linkCounts?.[chap.id]) || 0);
                 subTabHTML = `
                     <div class="space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-xs font-bold text-slate-600">Tổng số lượt đã làm: <strong class="text-blue-700">${matchedSubmissions.length} lượt</strong></span>
-                            ${matchedSubmissions.length > 0 ? `
-                                <button onclick="exportChapterSubmissionsCSV('${chap.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
-                                    Xuất CSV bài làm
-                                </button>
-                            ` : ''}
+                            <span class="text-xs font-bold text-slate-600">
+                                Đang hiển thị: <strong class="text-blue-700">${matchedSubmissions.length}</strong>${totalShardCount > matchedSubmissions.length ? ` / ${totalShardCount} lượt` : ' lượt'}
+                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${matchedSubmissions.length > 0 ? `
+                                    <button onclick="cleanupOldChapterSubmissions('${chap.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold text-xs">
+                                        Dọn bài > 30 ngày
+                                    </button>
+                                    <button onclick="exportChapterSubmissionsCSV('${chap.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+                                        Xuất CSV bài làm
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs">
@@ -4691,6 +4746,14 @@
                                 </tbody>
                             </table>
                         </div>
+                        ${hasMoreChapSubs ? `
+                            <div class="flex justify-center pt-1">
+                                <button type="button" onclick="loadMoreChapterSubmissions('${chap.id}')"
+                                    class="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-extrabold text-xs transition">
+                                    Tải thêm bài cũ hơn (+300)
+                                </button>
+                            </div>
+                        ` : ''}
                     </div>
                 `;
             } else {
@@ -4781,7 +4844,7 @@
                             <div class="text-[11px] font-bold text-blue-700">Câu trong đề</div>
                         </div>
                         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                            <div class="text-lg sm:text-xl font-black text-emerald-700">${matchedSubmissions.length}</div>
+                            <div class="text-lg sm:text-xl font-black text-emerald-700">${Math.max(matchedSubmissions.length, (state.adminCloudStats?.linkCounts?.[chap.id]) || 0)}</div>
                             <div class="text-[11px] font-bold text-emerald-700">Lượt đã làm</div>
                         </div>
                         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
@@ -6295,6 +6358,8 @@
             resetAuthorizedAdminDevice,
             switchAdminTab,
             openAdminChapterInspector,
+            loadMoreChapterSubmissions,
+            cleanupOldChapterSubmissions,
             closeAdminChapterInspector,
             loadAdminCloudStats,
             loadAdminVisitorsList,
