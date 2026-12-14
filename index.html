@@ -39,8 +39,11 @@
             from { opacity: 0.92; }
             to { opacity: 1; }
         }
+        html, body, button, a {
+            touch-action: manipulation;
+        }
         .option-card {
-            transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+            transition: background-color 0.1s ease, border-color 0.1s ease;
         }
         .option-card:active {
             transform: scale(0.996);
@@ -643,7 +646,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v9";
+        const APP_BUILD_VERSION = "2026-12-14-v11";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2675,9 +2678,7 @@
                     <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
                 </div>
 
-                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">
-                    ${escapeHTML(q.text)}
-                </div>
+                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
 
                 <div class="space-y-2">
                     ${optionsHTML}
@@ -2744,7 +2745,7 @@
                         ${buildPracticeQuestionCardInnerHTML(s)}
                     </div>
 
-                    <div id="practice-floating-nav" class="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-40 bg-white/95 backdrop-blur border-2 border-blue-200 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2">
+                    <div id="practice-floating-nav" class="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-40 bg-white border-2 border-blue-200 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
                         ${buildPracticeFloatingNavInnerHTML(s)}
                     </div>
                 </div>
@@ -2822,7 +2823,7 @@
                 barEl.style.width = `${Math.round(((s.currentIndex + (q.practiceSolved ? 1 : 0)) / total) * 100)}%`;
             }
 
-            if (cardEl) triggerIconsAndMath(cardEl);
+            if (statusEl && statusEl.querySelector("[data-lucide]")) window.lucide?.createIcons({ root: statusEl });
         }
 
         function updatePracticeCardInPlace() {
@@ -2900,9 +2901,7 @@
                                     Câu ${idx + 1}
                                 </span>
                             </div>
-                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">
-                                ${escapeHTML(q.text)}
-                            </div>
+                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
                         </div>
                         <div class="space-y-2">
                             ${optsHTML}
@@ -3026,9 +3025,7 @@
                     </span>
                 </div>
 
-                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">
-                    ${escapeHTML(q.text)}
-                </div>
+                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
 
                 <div class="space-y-2">
                     ${optionsHTML}
@@ -3585,9 +3582,7 @@
                             ${isOriginalView ? `<span class="text-xs font-bold text-blue-700">Thứ tự đề gốc</span>` : ''}
                         </div>
 
-                        <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">
-                            ${escapeHTML(q.text)}
-                        </div>
+                        <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
 
                         <div class="space-y-2">
                             ${optsHTML}
@@ -6099,10 +6094,14 @@
         function syncHeaderState() {
             const logoBox = document.getElementById("brand-logo-box");
             if (logoBox) {
-                if (state.data.logoDataUrl) {
-                    logoBox.innerHTML = `<img src="${escapeHTML(state.data.logoDataUrl)}" alt="Logo Khánh Hưng – Sư phạm Toán học" class="w-full h-full object-contain">`;
-                } else {
-                    logoBox.innerHTML = DEFAULT_LOGO_SVG;
+                const desiredLogoKey = state.data.logoDataUrl || "__DEFAULT__";
+                if (logoBox.dataset.logoKey !== desiredLogoKey) {
+                    logoBox.dataset.logoKey = desiredLogoKey;
+                    if (state.data.logoDataUrl) {
+                        logoBox.innerHTML = `<img src="${escapeHTML(state.data.logoDataUrl)}" alt="Logo Khánh Hưng" class="w-full h-full object-contain">`;
+                    } else {
+                        logoBox.innerHTML = DEFAULT_LOGO_SVG;
+                    }
                 }
             }
 
