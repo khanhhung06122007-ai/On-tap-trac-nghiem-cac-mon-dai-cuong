@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v22";
+        const APP_BUILD_VERSION = "2026-12-14-v24";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2156,51 +2156,48 @@
                             .filter(entry => entry.subjectId === sub.id)
                             .slice()
                             .sort((a, b) => (b.achievedAt || 0) - (a.achievedAt || 0));
-                        const isHofExpanded = Boolean(state.hofExpandedMap && state.hofExpandedMap[sub.id]);
-                        const visibleHofList = isHofExpanded ? subjHofList : subjHofList.slice(0, 3);
-                        const hiddenHofCount = Math.max(0, subjHofList.length - 3);
                         return `
-                            <div class="bg-gradient-to-br from-amber-50/95 via-white to-yellow-50/80 rounded-2xl border-2 border-amber-300 p-4 sm:p-5 shadow-xs space-y-3">
+                            <div class="bg-gradient-to-br from-amber-50/95 via-white to-yellow-50/80 rounded-2xl border-2 border-amber-300 p-3 sm:p-3.5 shadow-xs space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2.5">
-                                        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                                            <i data-lucide="trophy" class="w-5 h-5"></i>
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                                            <i data-lucide="trophy" class="w-4 h-4"></i>
                                         </span>
                                         <div>
-                                            <h2 class="font-black text-base sm:text-lg text-slate-900">Bảng Vinh Danh</h2>
-                                            <p class="text-xs text-slate-600">Vinh danh học viên đạt điểm 10 ở tất cả các đề của học phần này.</p>
+                                            <h2 class="font-black text-sm sm:text-base text-slate-900 leading-tight">Bảng Vinh Danh</h2>
+                                            <p class="text-[11px] text-slate-600 leading-tight">Vinh danh học viên đạt điểm 10 ở tất cả các đề của học phần này.</p>
                                         </div>
                                     </div>
                                     <button type="button" onclick="loadGlobalHallOfFame(true)"
-                                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-800 font-extrabold text-xs flex items-center gap-1 transition">
-                                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                        class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-300 text-amber-800 font-extrabold text-[11px] flex items-center gap-1 transition">
+                                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
                                         <span>Làm mới</span>
                                     </button>
                                 </div>
 
                                 ${subjHofList.length > 0 ? `
-                                    <div class="overflow-x-auto bg-white rounded-xl border border-amber-200">
-                                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                                            <thead>
-                                                <tr class="bg-amber-50/80 border-b border-amber-200 text-[11px] font-extrabold uppercase text-amber-900">
-                                                    <th class="py-2.5 px-3 w-14 text-center">Hạng</th>
-                                                    <th class="py-2.5 px-3">Họ và tên</th>
-                                                    <th class="py-2.5 px-3">Ngành học</th>
-                                                    <th class="py-2.5 px-3">Thành tích</th>
+                                    <div class="overflow-x-auto overflow-y-auto max-h-[8.5rem] bg-white rounded-xl border border-amber-200">
+                                        <table class="w-full text-left border-collapse text-xs">
+                                            <thead class="sticky top-0 z-10">
+                                                <tr class="bg-amber-50 border-b border-amber-200 text-[10px] font-extrabold uppercase text-amber-900">
+                                                    <th class="py-1.5 px-2.5 w-12 text-center">Hạng</th>
+                                                    <th class="py-1.5 px-2.5">Họ và tên</th>
+                                                    <th class="py-1.5 px-2.5">Ngành học</th>
+                                                    <th class="py-1.5 px-2.5">Thành tích</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${visibleHofList.map((entry, idx) => `
+                                                ${subjHofList.map((entry, idx) => `
                                                     <tr class="border-b border-amber-100 last:border-b-0 hover:bg-amber-50/40">
-                                                        <td class="py-2.5 px-3 text-center">
-                                                            <span class="w-6 h-6 rounded-full inline-flex items-center justify-center font-black text-xs ${idx === 0 ? 'bg-amber-400 text-slate-900' : (idx === 1 ? 'bg-slate-200 text-slate-800' : (idx === 2 ? 'bg-orange-200 text-orange-900' : 'bg-amber-50 text-amber-800'))}">
+                                                        <td class="py-1.5 px-2.5 text-center">
+                                                            <span class="w-5 h-5 rounded-full inline-flex items-center justify-center font-black text-[11px] ${idx === 0 ? 'bg-amber-400 text-slate-900' : (idx === 1 ? 'bg-slate-200 text-slate-800' : (idx === 2 ? 'bg-orange-200 text-orange-900' : 'bg-amber-50 text-amber-800'))}">
                                                                 ${idx + 1}
                                                             </span>
                                                         </td>
-                                                        <td class="py-2.5 px-3 font-extrabold text-slate-900">${escapeHTML(entry.name)}</td>
-                                                        <td class="py-2.5 px-3 font-semibold text-slate-600">${escapeHTML(entry.major || 'Chưa cập nhật')}</td>
-                                                        <td class="py-2.5 px-3">
-                                                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">
+                                                        <td class="py-1.5 px-2.5 font-extrabold text-slate-900">${escapeHTML(entry.name)}</td>
+                                                        <td class="py-1.5 px-2.5 font-semibold text-slate-600">${escapeHTML(entry.major || 'Chưa cập nhật')}</td>
+                                                        <td class="py-1.5 px-2.5">
+                                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
                                                                 <i data-lucide="award" class="w-3 h-3"></i>
                                                                 <span>10đ mọi đề</span>
                                                             </span>
@@ -2210,17 +2207,8 @@
                                             </tbody>
                                         </table>
                                     </div>
-                                    ${hiddenHofCount > 0 ? `
-                                        <div class="flex justify-center pt-0.5">
-                                            <button type="button" onclick="toggleSubjectHofExpanded('${sub.id}')"
-                                                class="px-4 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs flex items-center gap-1.5 transition shadow-2xs">
-                                                <i data-lucide="${isHofExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
-                                                <span>${isHofExpanded ? 'Thu gọn danh sách' : `Xem thêm (${hiddenHofCount} bạn nữa)`}</span>
-                                            </button>
-                                        </div>
-                                    ` : ''}
                                 ` : `
-                                    <div class="bg-white/85 rounded-xl border border-dashed border-amber-300 px-4 py-4 text-center text-xs sm:text-sm text-slate-500 font-medium">
+                                    <div class="bg-white/85 rounded-xl border border-dashed border-amber-300 px-3 py-2.5 text-center text-xs text-slate-500 font-medium">
                                         Chưa có học viên nào được vinh danh ở học phần ${escapeHTML(sub.name)}. Hãy hoàn thành điểm 10 ở tất cả các đề để ghi tên lên bảng nhé!
                                     </div>
                                 `}
