@@ -611,7 +611,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v1";
+        const APP_BUILD_VERSION = "2026-12-14-v2";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4450,14 +4450,18 @@
                     `<option value="${s.id}" ${s.id === sub?.id ? 'selected' : ''}>${escapeHTML(s.name)} (${escapeHTML(s.code || '')})</option>`
                 ).join("");
 
+                const editingChap = sub?.chapters?.find(c => c.id === state.adminEditingChapterId) || null;
                 const subFolders = state.data.folders.filter(f => f.parentId !== null);
+                const inferredFirstQFolder = (editingChap && Array.isArray(editingChap.questionIds) && editingChap.questionIds.length > 0)
+                    ? (state.data.questions[editingChap.questionIds[0]]?.folderId || "")
+                    : "";
+                const activeChapFolderId = (editingChap && (editingChap.sourceFolderId || inferredFirstQFolder)) || "";
+
                 const folderOptionsHTML = subFolders.map(f => {
                     const parent = state.data.folders.find(p => p.id === f.parentId);
                     const qCount = Object.values(state.data.questions).filter(q => q.folderId === f.id).length;
-                    return `<option value="${f.id}">${escapeHTML(parent ? parent.name + ' → ' : '')}${escapeHTML(f.name)} (${qCount} câu)</option>`;
+                    return `<option value="${f.id}" ${f.id === activeChapFolderId ? 'selected' : ''}>${escapeHTML(parent ? parent.name + ' → ' : '')}${escapeHTML(f.name)} (${qCount} câu)</option>`;
                 }).join("");
-
-                const editingChap = sub?.chapters?.find(c => c.id === state.adminEditingChapterId) || null;
                 const mock = sub?.mockExam || { title: "", duration: 45, matrix: [] };
 
                 tabBody = `
