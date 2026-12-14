@@ -646,7 +646,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v12";
+        const APP_BUILD_VERSION = "2026-12-14-v14";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2654,40 +2654,55 @@
 
                 return `
                     <button type="button" id="practice-opt-${optIdx}" onclick="handlePracticeSelect(${optIdx})"
-                        class="option-card w-full text-left py-2.5 px-3.5 rounded-xl border-2 flex items-center justify-between gap-3 ${cardCls}">
-                        <div class="flex items-center gap-3">
-                            <span id="practice-badge-${optIdx}" class="w-7 h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${badgeCls}">
+                        class="option-card w-full text-left py-2 px-3 rounded-xl border-2 flex items-center justify-between gap-2.5 ${cardCls}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span id="practice-badge-${optIdx}" class="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${badgeCls}">
                                 ${letters[optIdx]}
                             </span>
-                            <span class="text-[14px] sm:text-[15px] font-medium text-slate-900 leading-snug">${escapeHTML(optText)}</span>
+                            <span class="text-[13.5px] sm:text-[14px] font-medium text-slate-900 leading-snug">${escapeHTML(optText)}</span>
                         </div>
-                        <span id="practice-status-${optIdx}">${iconHTML}</span>
+                        <span id="practice-status-${optIdx}" class="shrink-0">${iconHTML}</span>
                     </button>
                 `;
             }).join("");
 
             const statusBanner = q.practiceSolved
                 ? `<div class="font-extrabold text-xs text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Chính xác!</span></div>`
-                : `<div class="font-extrabold text-xs text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Chưa chính xác! Xem hướng dẫn giải bên dưới và chọn lại đáp án đúng để đi tiếp:</span></div>`;
+                : `<div class="font-extrabold text-xs text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Chưa chính xác! Xem hướng dẫn giải và chọn lại đáp án đúng để đi tiếp:</span></div>`;
+
+            const emptyExpPlaceholder = `
+                <div class="hidden lg:flex flex-col items-center justify-center text-center p-6 rounded-xl border-2 border-dashed border-slate-200 bg-white/75 min-h-[240px] space-y-2">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="book-open-check" class="w-5 h-5"></i>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-700">Đáp án & Hướng dẫn giải</div>
+                    <p class="text-xs text-slate-500 max-w-xs leading-relaxed">
+                        Chọn một đáp án ở bên trái để xem ngay đáp án chuẩn và lời giải chi tiết tại đây mà không cần cuộn trang.
+                    </p>
+                </div>
+            `;
 
             return `
-                <div class="flex items-center justify-between">
-                    <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
-                        Câu ${s.currentIndex + 1} / ${total}
-                    </span>
-                    <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-5 items-start">
+                    <div class="lg:col-span-6 space-y-2 lg:max-h-[calc(100vh-225px)] lg:overflow-y-auto lg:pr-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
+                                Câu ${s.currentIndex + 1} / ${total}
+                            </span>
+                            <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
+                        </div>
+
+                        <div class="text-[14px] sm:text-[14.5px] font-bold text-slate-900 leading-[1.48] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+
+                        <div class="space-y-1.5">
+                            ${optionsHTML}
+                        </div>
+                    </div>
+
+                    <div id="practice-explanation-slot" class="lg:col-span-6 lg:max-h-[calc(100vh-225px)] lg:overflow-y-auto lg:pr-1">
+                        ${showExplanation ? buildExplanationWithZaloHTML(s.examTitle, s.currentIndex + 1, q, statusBanner) : emptyExpPlaceholder}
+                    </div>
                 </div>
-
-                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
-
-                <div class="space-y-2">
-                    ${optionsHTML}
-                </div>
-
-                <div id="practice-explanation-slot">
-                    ${showExplanation ? buildExplanationWithZaloHTML(s.examTitle, s.currentIndex + 1, q, statusBanner) : ''}
-                </div>
-
             `;
         }
 
@@ -2731,8 +2746,8 @@
             `;
 
             return `
-                <div class="max-w-4xl mx-auto space-y-2.5 pb-20 screen-enter">
-                    <div class="lg:sticky lg:top-[74px] lg:z-30">
+                <div class="max-w-6xl mx-auto space-y-2 pb-20 lg:pb-2 screen-enter">
+                    <div>
                         ${buildExamTopActionBarHTML(s, "Chế độ Luyện tập", rightBadge)}
                     </div>
 
@@ -2741,11 +2756,11 @@
                             style="width: ${pct}%"></div>
                     </div>
 
-                    <div id="practice-question-card" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs space-y-3">
+                    <div id="practice-question-card" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs">
                         ${buildPracticeQuestionCardInnerHTML(s)}
                     </div>
 
-                    <div id="practice-floating-nav" class="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-40 bg-white border-2 border-blue-200 rounded-2xl px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+                    <div id="practice-floating-nav" class="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-6xl lg:static lg:translate-x-0 lg:w-full z-40 bg-white border-2 border-blue-200 rounded-2xl px-3 py-2 shadow-lg lg:shadow-xs flex items-center justify-between gap-2">
                         ${buildPracticeFloatingNavInnerHTML(s)}
                     </div>
                 </div>
@@ -2775,11 +2790,11 @@
             const statusEl = document.getElementById(`practice-status-${optIdx}`);
             if (cardEl && badgeEl && statusEl) {
                 if (q.practiceSolved) {
-                    cardEl.className = "option-card w-full text-left py-2.5 px-3.5 rounded-xl border-2 flex items-center justify-between gap-3 border-emerald-600 bg-emerald-50 text-emerald-950";
+                    cardEl.className = "option-card w-full text-left py-2 px-3 rounded-xl border-2 flex items-center justify-between gap-2.5 border-emerald-600 bg-emerald-50 text-emerald-950";
                     badgeEl.className = "w-7 h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 bg-emerald-600 text-white";
                     statusEl.innerHTML = `<span class="text-xs font-extrabold text-emerald-700 flex items-center gap-1 shrink-0"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Đúng</span>`;
                 } else {
-                    cardEl.className = "option-card w-full text-left py-2.5 px-3.5 rounded-xl border-2 flex items-center justify-between gap-3 border-red-500 bg-red-50 text-red-950";
+                    cardEl.className = "option-card w-full text-left py-2 px-3 rounded-xl border-2 flex items-center justify-between gap-2.5 border-red-500 bg-red-50 text-red-950";
                     badgeEl.className = "w-7 h-7 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 bg-red-600 text-white";
                     statusEl.innerHTML = `<span class="text-xs font-extrabold text-red-600 flex items-center gap-1 shrink-0"><i data-lucide="x-circle" class="w-4 h-4"></i> Sai</span>`;
                 }
@@ -2794,7 +2809,7 @@
             if (expSlot) {
                 const statusBanner = q.practiceSolved
                     ? `<div class="font-extrabold text-xs text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Chính xác!</span></div>`
-                    : `<div class="font-extrabold text-xs text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Chưa chính xác! Xem hướng dẫn giải bên dưới và chọn lại đáp án đúng để đi tiếp:</span></div>`;
+                    : `<div class="font-extrabold text-xs text-red-600 flex items-center gap-1"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Chưa chính xác! Xem hướng dẫn giải và chọn lại đáp án đúng để đi tiếp:</span></div>`;
                 expSlot.innerHTML = buildExplanationWithZaloHTML(s.examTitle, s.currentIndex + 1, q, statusBanner);
                 triggerIconsAndMath(expSlot);
             }
