@@ -224,29 +224,29 @@
 
                 <div class="space-y-2">
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">1. Chọn hình thức làm bài</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                         <div onclick="setPendingMode('exam')" id="card-mode-exam"
-                            class="p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-red-700 flex items-center gap-1.5">
-                                <i data-lucide="timer" class="w-4 h-4 text-red-600"></i>
+                                <i data-lucide="timer" class="w-4 h-4 text-red-600 shrink-0"></i>
                                 <span>Chế độ Kiểm tra</span>
                             </div>
-                            <p class="text-[11px] text-slate-600 mt-1">Đếm ngược thời gian. Nộp bài xong mới xem điểm, đáp án & hướng dẫn giải.</p>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">Đếm ngược thời gian. Nộp bài xong mới xem điểm, đáp án & hướng dẫn giải.</p>
                         </div>
                         <div onclick="setPendingMode('practice')" id="card-mode-practice"
-                            class="p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-blue-900 flex items-center gap-1.5">
-                                <i data-lucide="zap" class="w-4 h-4 text-blue-700"></i>
+                                <i data-lucide="zap" class="w-4 h-4 text-blue-700 shrink-0"></i>
                                 <span>Chế độ Luyện tập</span>
                             </div>
-                            <p class="text-[11px] text-slate-600 mt-1">Không tính giờ. Làm từng câu, chọn sai hiện hướng dẫn giải & chọn lại đến khi đúng.</p>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">Không tính giờ. Làm từng câu, chọn sai hiện hướng dẫn giải & chọn lại đến khi đúng.</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="space-y-2">
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">2. Tùy chọn thứ tự câu hỏi & đáp án</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                         <div onclick="setPendingShuffle(true)" id="card-shuffle-true"
                             class="p-2.5 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition flex items-center gap-2">
                             <i data-lucide="shuffle" class="w-4 h-4 text-red-600 shrink-0"></i>
@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v25";
+        const APP_BUILD_VERSION = "2026-12-15-v25-1";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
