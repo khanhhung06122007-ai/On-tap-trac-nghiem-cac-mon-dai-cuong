@@ -98,7 +98,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-900">
+<body class="min-h-screen flex flex-col text-slate-900 overflow-x-hidden">
 
     <!-- =====================================================================
          THANH TIÊU ĐỀ & NHẬN DIỆN THƯƠNG HIỆU (XANH DƯƠNG - ĐỎ - TRẮNG)
@@ -166,19 +166,24 @@
         </div>
 
         <!-- Thanh tiêu đề trên điện thoại khi đang thi hoặc luyện tập (không áp dụng cho thi thử và máy tính) -->
-        <div id="header-mobile-exam-bar" class="hidden max-w-6xl mx-auto px-3 py-2 items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <div class="px-2.5 py-1 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-1.5">
+        <div id="header-mobile-exam-bar" class="hidden max-w-6xl mx-auto px-2.5 py-2 items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <button type="button" onclick="confirmReturnToSubject()" title="Quay lại giao diện"
+                    class="px-2 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-extrabold flex items-center gap-1 shrink-0 transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span class="hidden xs:inline">Quay lại</span>
+                </button>
+                <div class="px-2 py-1 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center gap-1 shrink-0">
                     <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-700"></i>
                     <span id="mobile-session-timer-display" class="text-xs font-black font-mono text-indigo-800">00:00</span>
                 </div>
-                <div class="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 flex items-center gap-1.5">
+                <div class="px-2 py-1 rounded-xl bg-slate-100 border border-slate-200 flex items-center gap-1 shrink-0">
                     <i data-lucide="check-square" class="w-3.5 h-3.5 text-emerald-600"></i>
                     <span id="mobile-answered-counter" class="text-xs font-extrabold text-slate-800">0/0</span>
                 </div>
             </div>
             <button type="button" id="mobile-submit-btn" onclick="confirmSubmitBeforeFinish()"
-                class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-xs transition">
+                class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-xs shrink-0 transition">
                 NỘP BÀI
             </button>
         </div>
@@ -638,7 +643,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-14-v8";
+        const APP_BUILD_VERSION = "2026-12-14-v9";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2550,7 +2555,7 @@
                         <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate mt-0.5">${escapeHTML(s.examTitle)}</h2>
                     </div>
 
-                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                         ${rightInfoHTML}
                         <button type="button" onclick="confirmReturnToSubject()"
                             class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center gap-1 transition">
@@ -2718,7 +2723,7 @@
                     Đã qua: ${solvedCount}/${total}
                 </span>
                 <button type="button" onclick="confirmSubmitBeforeFinish()"
-                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-xs transition">
+                    class="hidden lg:flex px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center gap-1 shadow-xs transition">
                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                     <span>Nộp bài</span>
                 </button>
@@ -2726,7 +2731,9 @@
 
             return `
                 <div class="max-w-4xl mx-auto space-y-2.5 pb-20 screen-enter">
-                    ${buildExamTopActionBarHTML(s, "Chế độ Luyện tập", rightBadge)}
+                    <div class="lg:sticky lg:top-[74px] lg:z-30">
+                        ${buildExamTopActionBarHTML(s, "Chế độ Luyện tập", rightBadge)}
+                    </div>
 
                     <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                         <div id="practice-progress-bar" class="h-full bg-gradient-to-r from-blue-700 to-emerald-500 transition-all duration-300"
@@ -2737,7 +2744,7 @@
                         ${buildPracticeQuestionCardInnerHTML(s)}
                     </div>
 
-                    <div id="practice-floating-nav" class="fixed bottom-4 right-4 z-40 bg-white/95 border-2 border-blue-200 rounded-2xl p-2 shadow-xl flex items-center gap-2">
+                    <div id="practice-floating-nav" class="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-4xl z-40 bg-white/95 backdrop-blur border-2 border-blue-200 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2">
                         ${buildPracticeFloatingNavInnerHTML(s)}
                     </div>
                 </div>
@@ -2887,10 +2894,12 @@
 
                 return `
                     <div id="exam-q-card-${idx}" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs space-y-3 scroll-mt-20">
-                        <div class="flex items-start gap-2.5">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs shrink-0 mt-0.5">
-                                Câu ${idx + 1}
-                            </span>
+                        <div class="space-y-2">
+                            <div>
+                                <span class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
+                                    Câu ${idx + 1}
+                                </span>
+                            </div>
                             <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">
                                 ${escapeHTML(q.text)}
                             </div>
@@ -6137,7 +6146,7 @@
                     }
                     const mobSubmit = document.getElementById("mobile-submit-btn");
                     if (mobSubmit) {
-                        mobSubmit.setAttribute("onclick", s.mode === "practice" ? "finalizeSubmissionAuto()" : "confirmSubmitBeforeFinish()");
+                        mobSubmit.setAttribute("onclick", "confirmSubmitBeforeFinish()");
                     }
                 } else {
                     normalBar.classList.remove("hidden", "lg:flex");
