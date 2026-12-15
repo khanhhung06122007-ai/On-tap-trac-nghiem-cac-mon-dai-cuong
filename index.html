@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-31";
+        const APP_BUILD_VERSION = "2026-12-15-v25-32";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -6316,14 +6316,16 @@
                     `<option value="${s.id}" ${s.id === sub?.id ? 'selected' : ''}>${escapeHTML(s.name)} (${escapeHTML(s.code || '')})</option>`
                 ).join("");
 
+                const editingChap = sub?.chapters?.find(c => c.id === state.adminEditingChapterId) || null;
                 const subFolders = state.data.folders.filter(f => f.parentId !== null);
+                const selectedChapFolderId = editingChap
+                    ? (inferChapterFolderId(sub, editingChap) || state.adminChapBrowseFolderId || "")
+                    : (state.adminChapBrowseFolderId || inferChapterFolderId(sub, null) || "");
                 const folderOptionsHTML = subFolders.map(f => {
                     const parent = state.data.folders.find(p => p.id === f.parentId);
                     const qCount = Object.values(state.data.questions).filter(q => q.folderId === f.id).length;
-                    return `<option value="${f.id}">${escapeHTML(parent ? parent.name + ' → ' : '')}${escapeHTML(f.name)} (${qCount} câu)</option>`;
+                    return `<option value="${f.id}" ${f.id === selectedChapFolderId ? 'selected' : ''}>${escapeHTML(parent ? parent.name + ' → ' : '')}${escapeHTML(f.name)} (${qCount} câu)</option>`;
                 }).join("");
-
-                const editingChap = sub?.chapters?.find(c => c.id === state.adminEditingChapterId) || null;
                 const mock = sub?.mockExam || { title: "", duration: 45, matrix: [] };
 
                 tabBody = `
@@ -7290,6 +7292,7 @@
         }
 
         function syncChapAutoRangeFromFolder(folderId) {
+            if (folderId) state.adminChapBrowseFolderId = folderId;
             const count = Object.values(state.data.questions).filter(q => q.folderId === folderId).length;
             const rangeInput = document.getElementById("chap-range-input");
             if (rangeInput && count > 0) {
@@ -7335,6 +7338,38 @@
             }
         }
 
+        function inferChapterFolderId(sub, chap) {
+            const validFolderIds = new Set((state.data.folders || []).filter(f => f.parentId !== null).map(f => f.id));
+            if (chap && chap.sourceFolderId && validFolderIds.has(chap.sourceFolderId)) {
+                return chap.sourceFolderId;
+            }
+            if (chap && Array.isArray(chap.questionIds) && chap.questionIds.length > 0) {
+                const counts = {};
+                let bestId = "";
+                let bestCount = 0;
+                chap.questionIds.forEach(qid => {
+                    const q = state.data.questions[qid];
+                    if (q && q.folderId && validFolderIds.has(q.folderId)) {
+                        counts[q.folderId] = (counts[q.folderId] || 0) + 1;
+                        if (counts[q.folderId] > bestCount) {
+                            bestCount = counts[q.folderId];
+                            bestId = q.folderId;
+                        }
+                    }
+                });
+                if (bestId) return bestId;
+            }
+            if (sub && sub.name) {
+                const subNorm = normalizeSearchText(sub.name);
+                const matchingRoot = (state.data.folders || []).find(f => f.parentId === null && normalizeSearchText(f.name).includes(subNorm));
+                if (matchingRoot) {
+                    const child = (state.data.folders || []).find(f => f.parentId === matchingRoot.id);
+                    if (child) return child.id;
+                }
+            }
+            return "";
+        }
+
         function startEditChapter(chapId) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             const chap = sub?.chapters?.find(c => c.id === chapId);
@@ -7348,7 +7383,8 @@
                 } else {
                     state.adminChapSelectMode = (chap.selectionMode === "manual" || !chap.sourceFolderId) ? "manual" : "folder";
                 }
-                if (chap.sourceFolderId) state.adminChapBrowseFolderId = chap.sourceFolderId;
+                const inferredFId = inferChapterFolderId(sub, chap);
+                if (inferredFId) state.adminChapBrowseFolderId = inferredFId;
             }
             renderApp();
         }
