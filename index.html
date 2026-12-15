@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-5";
+        const APP_BUILD_VERSION = "2026-12-15-v25-7";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4027,20 +4027,26 @@
             const xmlDoc = parser.parseFromString(xmlString, "application/xml");
 
             const paragraphs = Array.from(xmlDoc.getElementsByTagName("w:p"));
-            const extractedLines = paragraphs.map(p => {
+            const extractedLines = [];
+
+            paragraphs.forEach(p => {
                 const runs = Array.from(p.getElementsByTagName("w:r"));
-                let lineText = "";
-                let hasColoredHighlight = false;
+                const runItems = [];
 
-                let hasTextColor = false;
-                let hasBgHighlight = false;
                 runs.forEach(r => {
-                    const brCount = r.getElementsByTagName("w:br").length;
-                    const texts = Array.from(r.getElementsByTagName("w:t")).map(t => t.textContent).join("");
-                    if (texts) lineText += texts;
-                    if (brCount > 0) lineText += "\n".repeat(brCount);
-                    if (!texts) return;
+                    let txt = "";
+                    Array.from(r.childNodes).forEach(child => {
+                        const nodeName = (child.nodeName || "").split(":").pop();
+                        if (nodeName === "t") txt += (child.textContent || "");
+                        else if (nodeName === "tab") txt += "\t";
+                        else if (nodeName === "br") txt += "\n";
+                    });
+                    if (!txt) return;
+                    txt = txt.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ");
+                    if (!txt) return;
 
+                    let isTextColor = false;
+                    let isBgHighlight = false;
                     const rPr = r.getElementsByTagName("w:rPr")[0];
                     if (rPr) {
                         const colorEl = rPr.getElementsByTagName("w:color")[0];
@@ -4049,32 +4055,67 @@
                         const hlVal = (highlightEl?.getAttribute("w:val") || "").toLowerCase();
 
                         if (colorVal && colorVal !== "AUTO" && colorVal !== "000000" && colorVal !== "FFFFFF" && isBlueOrRedHex(colorVal)) {
-                            hasTextColor = true;
+                            isTextColor = true;
                         }
                         if (["red", "blue", "green", "cyan", "darkblue", "darkred", "darkgreen", "yellow"].includes(hlVal)) {
-                            hasBgHighlight = true;
+                            isBgHighlight = true;
                         }
+                    }
+                    runItems.push({ txt, isTextColor, isBgHighlight });
+                });
+
+                if (runItems.length === 0) return;
+
+                const chars = [];
+                runItems.forEach(item => {
+                    for (let i = 0; i < item.txt.length; i++) {
+                        chars.push({ ch: item.txt[i], tc: item.isTextColor, hl: item.isBgHighlight });
                     }
                 });
 
-                const cleanLine = lineText
-                    .replace(/[\u200B-\u200D\uFEFF\u2060]/g, "")
-                    .replace(/\u00A0/g, " ")
-                    .trim();
-                if (!cleanLine) return "";
-                if (/^[A-Da-d][\.\)\:]/.test(cleanLine)) {
-                    if (hasTextColor) return "**" + cleanLine;
-                    if (hasBgHighlight) return "*" + cleanLine;
+                const plain = chars.map(c => c.ch).join("");
+                if (!plain.trim()) return;
+
+                const splitSet = new Set([0, plain.length]);
+                for (const m of plain.matchAll(/\n/g)) {
+                    splitSet.add(m.index);
+                    splitSet.add(m.index + 1);
                 }
-                return cleanLine;
-            }).filter(Boolean);
+                if (/^\s*[A-Da-d][\.\)\:]/.test(plain)) {
+                    for (const m of plain.matchAll(/(?:\t|\s{2,})([A-Da-d][\.\)\:])/g)) {
+                        const optStart = m.index + m[0].length - m[1].length;
+                        splitSet.add(optStart);
+                    }
+                }
+
+                const splitPoints = Array.from(splitSet).sort((a, b) => a - b);
+                for (let i = 0; i < splitPoints.length - 1; i++) {
+                    const a = splitPoints[i];
+                    const b = splitPoints[i + 1];
+                    const segChars = chars.slice(a, b);
+                    const segText = segChars.map(c => c.ch).join("").trim();
+                    if (!segText) continue;
+
+                    const nonSpace = segChars.filter(c => !/\s/.test(c.ch)).slice(0, 4);
+                    const segTc = nonSpace.some(c => c.tc);
+                    const segHl = nonSpace.some(c => c.hl);
+
+                    if (/^[A-Da-d][\.\)\:]/.test(segText)) {
+                        if (segTc) extractedLines.push("**" + segText);
+                        else if (segHl) extractedLines.push("*" + segText);
+                        else extractedLines.push(segText);
+                    } else {
+                        extractedLines.push(segText);
+                    }
+                }
+            });
 
             return extractedLines.join("\n");
         }
 
         function parseMockExamSectionsText(rawText) {
             if (!rawText || !rawText.trim()) return [];
-            const lines = rawText.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").replace(/\r\n/g, "\n").split("\n");
+            const lines = splitInlineOptionsLines(rawText);
             const sectionHeaderRegex = /^(?:PHẦN|Phần)\s+(?:\d+|[IVXLCDM]+|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười)(?:\s*[\:\.\-\–\—]?\s*.*)?$/i;
             const questionStartRegex = /^(?:Câu|Bài)\s*\d+\s*[\.\:\)\-]\s*(.*)$/i;
             const optionRegex = /^(\*{0,2})\s*([A-Da-d])\s*[\.\)\:]\s*(.*)$/;
@@ -4106,7 +4147,7 @@
                     }
                     currentSection.questions.push({
                         text: currentQ.text.trim(),
-                        options: currentQ.options.slice(0, 4),
+                        options: [0, 1, 2, 3].map(k => (currentQ.options[k] || "").trim()),
                         correctIndex: finalCorrect >= 0 ? finalCorrect : 0,
                         explanation: currentQ.explanation.trim()
                     });
@@ -4231,6 +4272,41 @@
             return isRed || isBlue || isGreen;
         }
 
+        function splitInlineOptionsLines(rawText) {
+            const rawLines = rawText.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").replace(/\r\n/g, "\n").split("\n");
+            const out = [];
+            rawLines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed) { out.push(""); return; }
+                if (/^\*{0,2}\s*[A-Da-d][\.\)\:]/.test(trimmed)) {
+                    const parts = trimmed.split(/(?:\t|\s{2,})(?=\*{0,2}[A-Da-d][\.\)\:])/);
+                    parts.forEach(p => {
+                        const pt = p.trim();
+                        if (pt) out.push(pt);
+                    });
+                } else {
+                    out.push(line);
+                }
+            });
+            return out;
+        }
+
+        function isHtmlNodeColored(node) {
+            if (!node || node.nodeType !== 1) return false;
+            const styleAttr = (node.getAttribute?.("style") || "").toLowerCase();
+            const fontColor = (node.getAttribute?.("color") || "").toLowerCase();
+            return (
+                styleAttr.includes("color:red") || styleAttr.includes("color: red") ||
+                styleAttr.includes("color:#ff0000") || styleAttr.includes("color:#c00000") ||
+                styleAttr.includes("color:blue") || styleAttr.includes("color: blue") ||
+                styleAttr.includes("color:#0000ff") || styleAttr.includes("color:#0070c0") ||
+                styleAttr.includes("rgb(255, 0, 0)") || styleAttr.includes("rgb(0, 112, 192)") ||
+                styleAttr.includes("rgb(0, 0, 255)") || styleAttr.includes("rgb(192, 0, 0)") ||
+                fontColor.includes("red") || fontColor.includes("blue") ||
+                fontColor.includes("#ff0000") || fontColor.includes("#0070c0") || fontColor.includes("#c00000")
+            );
+        }
+
         function handleRichPasteIntoTextarea(event) {
             const htmlData = event.clipboardData?.getData("text/html");
             if (!htmlData) return;
@@ -4241,34 +4317,41 @@
                 const blocks = Array.from(docHtml.querySelectorAll("p, div, li"));
                 if (blocks.length === 0) return;
 
-                const lines = blocks.map(el => {
-                    const txt = (el.textContent || "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").trim();
-                    if (!txt) return "";
-
-                    let hasColor = false;
-                    const styledEls = [el, ...Array.from(el.querySelectorAll("[style], font"))];
-                    styledEls.forEach(node => {
-                        const styleAttr = (node.getAttribute?.("style") || "").toLowerCase();
-                        const fontColor = (node.getAttribute?.("color") || "").toLowerCase();
-                        if (
-                            styleAttr.includes("color:red") || styleAttr.includes("color: red") ||
-                            styleAttr.includes("color:#ff0000") || styleAttr.includes("color:#c00000") ||
-                            styleAttr.includes("color:blue") || styleAttr.includes("color: blue") ||
-                            styleAttr.includes("color:#0000ff") || styleAttr.includes("color:#0070c0") ||
-                            styleAttr.includes("rgb(255, 0, 0)") || styleAttr.includes("rgb(0, 112, 192)") ||
-                            styleAttr.includes("rgb(0, 0, 255)") || styleAttr.includes("rgb(192, 0, 0)") ||
-                            fontColor.includes("red") || fontColor.includes("blue") ||
-                            fontColor.includes("#ff0000") || fontColor.includes("#0070c0") || fontColor.includes("#c00000")
-                        ) {
-                            hasColor = true;
+                const lines = [];
+                blocks.forEach(el => {
+                    const chars = [];
+                    const walk = (node, inheritedColor) => {
+                        const colored = inheritedColor || isHtmlNodeColored(node);
+                        if (node.nodeType === 3) {
+                            const t = (node.textContent || "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ");
+                            for (let i = 0; i < t.length; i++) chars.push({ ch: t[i], c: colored });
+                        } else if (node.nodeType === 1) {
+                            if (node.tagName === "BR") chars.push({ ch: "\n", c: colored });
+                            else Array.from(node.childNodes).forEach(ch => walk(ch, colored));
                         }
-                    });
+                    };
+                    walk(el, false);
+                    const plain = chars.map(x => x.ch).join("");
+                    if (!plain.trim()) return;
 
-                    if (hasColor && /^[A-Da-d][\.\)\:]/.test(txt)) {
-                        return "*" + txt;
+                    const splitSet = new Set([0, plain.length]);
+                    for (const m of plain.matchAll(/\n/g)) { splitSet.add(m.index); splitSet.add(m.index + 1); }
+                    if (/^\s*[A-Da-d][\.\)\:]/.test(plain)) {
+                        for (const m of plain.matchAll(/(?:\t|\s{2,})([A-Da-d][\.\)\:])/g)) {
+                            splitSet.add(m.index + m[0].length - m[1].length);
+                        }
                     }
-                    return txt;
-                }).filter(Boolean);
+                    const pts = Array.from(splitSet).sort((a, b) => a - b);
+                    for (let i = 0; i < pts.length - 1; i++) {
+                        const seg = chars.slice(pts[i], pts[i + 1]);
+                        const segTxt = seg.map(x => x.ch).join("").trim();
+                        if (!segTxt) continue;
+                        const nonSp = seg.filter(x => !/\s/.test(x.ch)).slice(0, 4);
+                        const segColored = nonSp.some(x => x.c);
+                        if (segColored && /^[A-Da-d][\.\)\:]/.test(segTxt)) lines.push("**" + segTxt);
+                        else lines.push(segTxt);
+                    }
+                });
 
                 if (lines.length > 0) {
                     event.preventDefault();
@@ -4287,7 +4370,7 @@
                 return;
             }
 
-            const lines = rawText.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").replace(/\r\n/g, "\n").split("\n");
+            const lines = splitInlineOptionsLines(rawText);
             const parsedList = [];
             let current = null;
             let stateSection = "question";
@@ -4305,7 +4388,7 @@
                     }
                     parsedList.push({
                         text: current.text.trim(),
-                        options: current.options.slice(0, 4),
+                        options: [0, 1, 2, 3].map(k => (current.options[k] || "").trim()),
                         correctIndex: current.correctIndex >= 0 ? current.correctIndex : 0,
                         explanation: current.explanation.trim()
                     });
@@ -5500,11 +5583,10 @@
                                                                                 </div>
                                                                             `).join("")}
                                                                         </div>
-                                                                        ${q.explanation ? `
-                                                                            <div class="mt-1.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-slate-700 whitespace-pre-line">
-                                                                                <span class="font-extrabold text-amber-800">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}
-                                                                            </div>
-                                                                        ` : ''}
+                                                                        <div class="mt-1.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-slate-700 space-y-1">
+                                                                            <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
+                                                                            ${q.explanation ? `<div class="whitespace-pre-line"><span class="font-extrabold text-amber-800">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}</div>` : ''}
+                                                                        </div>
                                                                     </div>
                                                                 `;
                                                             }).join("")}
