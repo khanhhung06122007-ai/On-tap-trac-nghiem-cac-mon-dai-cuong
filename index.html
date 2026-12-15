@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-30";
+        const APP_BUILD_VERSION = "2026-12-15-v25-31";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1144,6 +1144,7 @@
             adminEditingChapterId: null,
             adminInspectChapterId: null,
             adminInspectMockSubjectId: null,
+            adminQuestionSearchInput: "",
             adminQuestionSearchQuery: "",
             adminExpandedMockSectionId: null,
             adminEditingMockQuestionId: null,
@@ -5892,27 +5893,40 @@
             `;
         }
 
-        function handleAdminQuestionSearch(val) {
-            state.adminQuestionSearchQuery = val;
+        function submitAdminQuestionSearch(e) {
+            if (e) e.preventDefault();
+            const inp = document.getElementById("admin-question-search-input");
+            const val = inp ? inp.value : (state.adminQuestionSearchInput || "");
+            state.adminQuestionSearchInput = val;
+            state.adminQuestionSearchQuery = val.trim();
             const resEl = document.getElementById("admin-question-search-results");
             const clearBtn = document.getElementById("admin-question-search-clear");
             if (clearBtn) {
-                clearBtn.classList.toggle("hidden", !String(val || "").trim());
+                clearBtn.classList.toggle("hidden", !state.adminQuestionSearchQuery);
+            }
+            if (!state.adminQuestionSearchQuery) {
+                if (resEl) resEl.innerHTML = "";
+                showToast("Vui lòng nhập từ khóa câu hỏi trước khi bấm Tìm kiếm.", "warning");
+                return;
             }
             if (resEl) {
-                resEl.innerHTML = buildExamQuestionSearchResultsHTML(val);
+                resEl.innerHTML = buildExamQuestionSearchResultsHTML(state.adminQuestionSearchQuery);
                 triggerIconsAndMath(resEl);
             }
         }
 
         function clearAdminQuestionSearch() {
+            state.adminQuestionSearchInput = "";
             state.adminQuestionSearchQuery = "";
             const inp = document.getElementById("admin-question-search-input");
             if (inp) {
                 inp.value = "";
                 inp.focus();
             }
-            handleAdminQuestionSearch("");
+            const clearBtn = document.getElementById("admin-question-search-clear");
+            if (clearBtn) clearBtn.classList.add("hidden");
+            const resEl = document.getElementById("admin-question-search-results");
+            if (resEl) resEl.innerHTML = "";
         }
 
         function editSearchedLibraryQuestion(qid) {
@@ -6801,20 +6815,25 @@
                                     <h3 class="font-extrabold text-sm text-slate-900">Tìm câu hỏi ở Bài luyện tập & Đề thi thử để sửa nhanh</h3>
                                 </div>
                             </div>
-                            <div class="relative flex items-center gap-2">
-                                <div class="relative flex-1">
+                            <form onsubmit="submitAdminQuestionSearch(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                <div class="relative flex-1 min-w-[200px]">
                                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                                     <input type="text" id="admin-question-search-input"
-                                        value="${escapeHTML(state.adminQuestionSearchQuery || '')}"
-                                        oninput="handleAdminQuestionSearch(this.value)"
+                                        value="${escapeHTML(state.adminQuestionSearchInput || state.adminQuestionSearchQuery || '')}"
+                                        oninput="state.adminQuestionSearchInput = this.value"
                                         placeholder="Nhập vài từ trong câu hỏi (vd: quy phạm pháp luật có đặc điểm là)..."
                                         class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:border-blue-700">
                                 </div>
+                                <button type="submit"
+                                    class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-xs transition">
+                                    <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                    <span>Tìm kiếm</span>
+                                </button>
                                 <button type="button" id="admin-question-search-clear" onclick="clearAdminQuestionSearch()"
                                     class="${hasSearchQuery ? '' : 'hidden '}px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold shrink-0 transition">
                                     Xóa tìm kiếm
                                 </button>
-                            </div>
+                            </form>
                             <div id="admin-question-search-results">
                                 ${hasSearchQuery ? buildExamQuestionSearchResultsHTML(state.adminQuestionSearchQuery) : ''}
                             </div>
@@ -8313,7 +8332,7 @@
             refreshAdminMockInspectorData,
             exportMockSubmissionsCSV,
             cleanupOldMockSubmissions,
-            handleAdminQuestionSearch,
+            submitAdminQuestionSearch,
             clearAdminQuestionSearch,
             editSearchedLibraryQuestion,
             loadMoreChapterSubmissions,
