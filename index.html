@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-3";
+        const APP_BUILD_VERSION = "2026-12-15-v25-5";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1144,6 +1144,7 @@
             modal.classList.add("hidden");
             modal.classList.remove("flex");
             showToast("Đã lưu thông tin của bạn!");
+            syncHeaderState();
             if (state.view === "history") renderApp();
         }
 
@@ -4031,6 +4032,8 @@
                 let lineText = "";
                 let hasColoredHighlight = false;
 
+                let hasTextColor = false;
+                let hasBgHighlight = false;
                 runs.forEach(r => {
                     const brCount = r.getElementsByTagName("w:br").length;
                     const texts = Array.from(r.getElementsByTagName("w:t")).map(t => t.textContent).join("");
@@ -4046,10 +4049,10 @@
                         const hlVal = (highlightEl?.getAttribute("w:val") || "").toLowerCase();
 
                         if (colorVal && colorVal !== "AUTO" && colorVal !== "000000" && colorVal !== "FFFFFF" && isBlueOrRedHex(colorVal)) {
-                            hasColoredHighlight = true;
+                            hasTextColor = true;
                         }
                         if (["red", "blue", "green", "cyan", "darkblue", "darkred", "darkgreen", "yellow"].includes(hlVal)) {
-                            hasColoredHighlight = true;
+                            hasBgHighlight = true;
                         }
                     }
                 });
@@ -4059,8 +4062,9 @@
                     .replace(/\u00A0/g, " ")
                     .trim();
                 if (!cleanLine) return "";
-                if (hasColoredHighlight && /^[A-Da-d][\.\)\:]/.test(cleanLine)) {
-                    return "*" + cleanLine;
+                if (/^[A-Da-d][\.\)\:]/.test(cleanLine)) {
+                    if (hasTextColor) return "**" + cleanLine;
+                    if (hasBgHighlight) return "*" + cleanLine;
                 }
                 return cleanLine;
             }).filter(Boolean);
@@ -4073,7 +4077,7 @@
             const lines = rawText.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\u00A0/g, " ").replace(/\r\n/g, "\n").split("\n");
             const sectionHeaderRegex = /^(?:PHẦN|Phần)\s+(?:\d+|[IVXLCDM]+|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười)(?:\s*[\:\.\-\–\—]?\s*.*)?$/i;
             const questionStartRegex = /^(?:Câu|Bài)\s*\d+\s*[\.\:\)\-]\s*(.*)$/i;
-            const optionRegex = /^(\*?)\s*([A-Da-d])\s*[\.\)\:]\s*(.*)$/;
+            const optionRegex = /^(\*{0,2})\s*([A-Da-d])\s*[\.\)\:]\s*(.*)$/;
             const answerLineRegex = /^(?:Đáp\s*án(?:\s*đúng)?)\s*[\:\-\.]\s*([A-Da-d])\b/i;
             const explanationHeaderRegex = /^(?:Hướng\s*dẫn\s*giải|Lời\s*giải|Giải\s*thích)\s*[\:\-\.]?\s*(.*)$/i;
 
@@ -4094,10 +4098,16 @@
                 if (currentQ.text.trim() && currentQ.options.length >= 2) {
                     while (currentQ.options.length < 4) currentQ.options.push("");
                     ensureSection("Phần 1 (Mặc định)");
+                    let finalCorrect = currentQ.correctIndex;
+                    if (currentQ.textColorIndex >= 0) {
+                        finalCorrect = currentQ.textColorIndex;
+                    } else if (finalCorrect < 0 && currentQ.hlIndices && currentQ.hlIndices.length === 1) {
+                        finalCorrect = currentQ.hlIndices[0];
+                    }
                     currentSection.questions.push({
                         text: currentQ.text.trim(),
                         options: currentQ.options.slice(0, 4),
-                        correctIndex: currentQ.correctIndex >= 0 ? currentQ.correctIndex : 0,
+                        correctIndex: finalCorrect >= 0 ? finalCorrect : 0,
                         explanation: currentQ.explanation.trim()
                     });
                 }
@@ -4126,6 +4136,8 @@
                         text: qMatch[1] || "",
                         options: [],
                         correctIndex: -1,
+                        textColorIndex: -1,
+                        hlIndices: [],
                         explanation: ""
                     };
                     stateSection = "question";
@@ -4158,12 +4170,17 @@
                 const optMatch = trimmed.match(optionRegex);
                 if (optMatch) {
                     stateSection = "options";
-                    const isStarred = optMatch[1] === "*";
+                    const stars = optMatch[1] || "";
                     const letter = optMatch[2].toUpperCase();
                     const optIdx = ["A", "B", "C", "D"].indexOf(letter);
                     const optContent = optMatch[3] || "";
                     currentQ.options[optIdx] = optContent;
-                    if (isStarred) currentQ.correctIndex = optIdx;
+                    if (stars === "**") {
+                        currentQ.textColorIndex = optIdx;
+                        currentQ.correctIndex = optIdx;
+                    } else if (stars === "*") {
+                        currentQ.hlIndices.push(optIdx);
+                    }
                     continue;
                 }
 
@@ -4276,7 +4293,7 @@
             let stateSection = "question";
 
             const questionStartRegex = /^(?:Câu|Bài)\s*\d+\s*[\.\:\)\-]\s*(.*)$/i;
-            const optionRegex = /^(\*?)\s*([A-Da-d])\s*[\.\)\:]\s*(.*)$/;
+            const optionRegex = /^(\*{0,2})\s*([A-Da-d])\s*[\.\)\:]\s*(.*)$/;
             const answerLineRegex = /^(?:Đáp\s*án(?:\s*đúng)?)\s*[\:\-\.]\s*([A-Da-d])\b/i;
             const explanationHeaderRegex = /^(?:Hướng\s*dẫn\s*giải|Lời\s*giải|Giải\s*thích)\s*[\:\-\.]?\s*(.*)$/i;
 
@@ -4338,7 +4355,7 @@
                 const optMatch = trimmed.match(optionRegex);
                 if (optMatch) {
                     stateSection = "options";
-                    const isStarred = optMatch[1] === "*";
+                    const isStarred = optMatch[1] === "*" || optMatch[1] === "**";
                     const letter = optMatch[2].toUpperCase();
                     const optIdx = ["A", "B", "C", "D"].indexOf(letter);
                     const optContent = optMatch[3] || "";
@@ -6218,7 +6235,7 @@
 
                 let totalAdded = 0;
                 parsedSections.forEach((sec, sIdx) => {
-                    const secId = "msec-" + uid();
+                    const secId = "msec-" + Date.now().toString(36) + "-" + sIdx + "-" + Math.random().toString(36).slice(2, 6);
                     const qIds = [];
                     sec.questions.forEach((q, qIdx) => {
                         const qId = `q-mock-${Date.now().toString(36)}-${sIdx}-${qIdx}-${Math.random().toString(36).slice(2, 6)}`;
@@ -6683,8 +6700,8 @@
 
         function syncHeaderState() {
             const logoBox = document.getElementById("brand-logo-box");
-            const profile = state.studentProfile;
-            const hasValidProfile = Boolean(profile && isValidStudentProfile(profile.name, profile.major));
+            const profile = getStudentProfile();
+            const hasValidProfile = Boolean(isValidStudentProfile(profile));
             const badgeEl = document.getElementById("brand-student-badge");
             if (badgeEl) {
                 badgeEl.textContent = hasValidProfile ? profile.name.trim() : "Khánh Hưng";
