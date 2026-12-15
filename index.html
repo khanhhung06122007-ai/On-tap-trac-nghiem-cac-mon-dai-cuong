@@ -106,12 +106,12 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-900 overflow-x-hidden">
+<body class="min-h-screen flex flex-col text-slate-900 overflow-x-clip">
 
     <!-- =====================================================================
          THANH TIÊU ĐỀ & NHẬN DIỆN THƯƠNG HIỆU (XANH DƯƠNG - ĐỎ - TRẮNG)
     ====================================================================== -->
-    <header class="sticky top-0 z-40 bg-white border-b-2 border-blue-700 shadow-xs">
+    <header id="main-site-header" class="sticky top-0 z-40 bg-white border-b-2 border-blue-700 shadow-xs">
         <div class="h-1 w-full bg-gradient-to-r from-blue-700 via-red-600 to-blue-700"></div>
         <!-- Thanh tiêu đề mặc định (Ẩn trên điện thoại khi đang thi/luyện tập) -->
         <div id="header-normal-bar" class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
@@ -240,6 +240,28 @@
                                 <span>Chế độ Luyện tập</span>
                             </div>
                             <p class="text-[11px] text-slate-600 mt-1 leading-snug">Không tính giờ. Làm từng câu, chọn sai hiện hướng dẫn giải & chọn lại đến khi đúng.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="modal-exam-layout-group" class="hidden space-y-2">
+                    <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Kiểu hiển thị đề kiểm tra</label>
+                    <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
+                        <div onclick="setPendingExamLayout('scroll')" id="card-layout-scroll"
+                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition">
+                            <div class="font-bold text-xs sm:text-sm text-red-700 flex items-center gap-1.5">
+                                <i data-lucide="scroll-text" class="w-4 h-4 text-red-600 shrink-0"></i>
+                                <span>Xem cả đề</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">Hiện hết toàn bộ các câu hỏi từ trên xuống dưới.</p>
+                        </div>
+                        <div onclick="setPendingExamLayout('single')" id="card-layout-single"
+                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition">
+                            <div class="font-bold text-xs sm:text-sm text-blue-900 flex items-center gap-1.5">
+                                <i data-lucide="square" class="w-4 h-4 text-blue-700 shrink-0"></i>
+                                <span>Từng câu một</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">Chỉ hiện một câu ở trên màn hình, nhấn nút tiếp theo để qua câu khác.</p>
                         </div>
                     </div>
                 </div>
@@ -651,7 +673,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-9";
+        const APP_BUILD_VERSION = "2026-12-15-v25-13";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -996,6 +1018,7 @@
             // Modal chuẩn bị thi chương
             pendingTarget: null,
             pendingMode: "practice",
+            pendingExamLayout: null,
             pendingShuffle: false,
 
             // Phiên làm bài hiện tại
@@ -2336,6 +2359,7 @@
 
             state.pendingTarget = { type: "chapter", subjectId, chapterId };
             state.pendingMode = null;
+            state.pendingExamLayout = null;
             state.pendingShuffle = null;
 
             document.getElementById("modal-exam-badge").textContent = sub.name;
@@ -2347,6 +2371,7 @@
             `;
 
             setPendingMode(null);
+            setPendingExamLayout(null);
             setPendingShuffle(null);
 
             const modal = document.getElementById("start-modal");
@@ -2365,14 +2390,43 @@
             state.pendingMode = mode;
             const pCard = document.getElementById("card-mode-practice");
             const eCard = document.getElementById("card-mode-exam");
+            const layoutGroup = document.getElementById("modal-exam-layout-group");
             if (pCard && eCard) {
                 pCard.className = mode === "practice"
-                    ? "p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition"
-                    : "p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition";
+                    ? "p-2.5 sm:p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition"
+                    : "p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition";
                 eCard.className = mode === "exam"
-                    ? "p-3 rounded-xl border-2 border-red-600 bg-red-50/70 cursor-pointer transition"
-                    : "p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition";
+                    ? "p-2.5 sm:p-3 rounded-xl border-2 border-red-600 bg-red-50/70 cursor-pointer transition"
+                    : "p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition";
             }
+            if (layoutGroup) {
+                if (mode === "exam") {
+                    layoutGroup.classList.remove("hidden");
+                } else {
+                    layoutGroup.classList.add("hidden");
+                }
+            }
+        }
+
+        function setPendingExamLayout(layout) {
+            state.pendingExamLayout = layout;
+            const sCard = document.getElementById("card-layout-single");
+            const scCard = document.getElementById("card-layout-scroll");
+            if (sCard && scCard) {
+                scCard.className = layout === "scroll"
+                    ? "p-2.5 sm:p-3 rounded-xl border-2 border-red-600 bg-red-50/70 cursor-pointer transition"
+                    : "p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-red-300 cursor-pointer transition";
+                sCard.className = layout === "single"
+                    ? "p-2.5 sm:p-3 rounded-xl border-2 border-blue-700 bg-blue-50/70 cursor-pointer transition"
+                    : "p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition";
+            }
+        }
+
+        function toggleExamLayoutMode() {
+            const s = state.session;
+            if (!s || s.mode !== "exam") return;
+            s.examLayout = s.examLayout === "single" ? "scroll" : "single";
+            renderApp();
         }
 
         function setPendingShuffle(shouldShuffle) {
@@ -2445,6 +2499,10 @@
                 showToast("Vui lòng chọn Chế độ Luyện tập hoặc Chế độ Kiểm tra!", "error");
                 return;
             }
+            if (state.pendingMode === "exam" && !state.pendingExamLayout) {
+                showToast("Vui lòng chọn kiểu hiển thị đề (Từng câu một hoặc Xem cả đề)!", "error");
+                return;
+            }
             if (state.pendingShuffle === null || state.pendingShuffle === undefined) {
                 showToast("Vui lòng chọn Xáo trộn hoặc Giữ nguyên thứ tự câu hỏi!", "error");
                 return;
@@ -2468,6 +2526,7 @@
                 examId: chap.id,
                 examTitle: chap.title,
                 mode: state.pendingMode,
+                examLayout: state.pendingMode === "exam" ? state.pendingExamLayout : "scroll",
                 shuffled: state.pendingShuffle,
                 durationSeconds: (chap.duration || 15) * 60,
                 questions: sessionQuestions,
@@ -2652,7 +2711,7 @@
             if (!s) return renderHomeView();
 
             if (s.mode === "practice") return renderPracticeModeUI(s);
-            if (s.mode === "mock") return renderMockModeUI(s);
+            if (s.mode === "mock" || (s.mode === "exam" && s.examLayout === "single")) return renderMockModeUI(s);
             return renderCheckExamModeUI(s);
         }
 
@@ -2967,9 +3026,15 @@
             }).join("");
 
             return `
-                <div class="flex flex-col lg:flex-row gap-3.5 items-start screen-enter">
+                <div class="flex flex-col lg:flex-row gap-3.5 items-stretch screen-enter">
                     <div class="flex-1 min-w-0 w-full space-y-3">
-                        ${buildExamTopActionBarHTML(s, "Chế độ Kiểm tra tính giờ")}
+                        ${buildExamTopActionBarHTML(s, "Chế độ Kiểm tra tính giờ", `
+                            <button type="button" onclick="toggleExamLayoutMode()"
+                                class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1 transition">
+                                <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                                <span>Xem từng câu</span>
+                            </button>
+                        `)}
                         ${questionsListHTML}
                     </div>
 
@@ -3136,16 +3201,24 @@
 
             return `
                 <div class="flex flex-col lg:flex-row gap-3.5 items-start screen-enter">
-                    <div class="flex-1 min-w-0 w-full space-y-2.5">
-                        ${buildExamTopActionBarHTML(s, "Phòng thi thử")}
+                    <div class="flex-1 min-w-0 w-full">
+                        <div class="sticky top-2 lg:top-3 z-20 space-y-2.5">
+                            ${buildExamTopActionBarHTML(s, s.mode === "mock" ? "Phòng thi thử" : "Chế độ Kiểm tra tính giờ", s.mode === "exam" ? `
+                                <button type="button" onclick="toggleExamLayoutMode()"
+                                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1 transition">
+                                    <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+                                    <span>Xem cả đề</span>
+                                </button>
+                            ` : "")}
 
-                        <div id="mock-question-box" class="sticky top-14 lg:top-16 z-20 flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-6.5rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs gap-3">
-                            ${buildMockQuestionBoxHTML(s)}
+                            <div id="mock-question-box" class="flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs gap-3">
+                                ${buildMockQuestionBoxHTML(s)}
+                            </div>
                         </div>
                     </div>
 
                     <!-- Khung bên phải: Biểu đồ tròn lớn (116x116px) + Thời gian + Bảng tổng hợp câu -->
-                    <aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-16">
+                    <aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-3">
                         <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
                             <!-- Biểu đồ tròn lớn ở trung tâm -->
                             <div class="flex flex-col items-center justify-center pb-2.5 border-b border-slate-100">
@@ -6832,6 +6905,11 @@
         }
 
         function syncHeaderState() {
+            const mainHeader = document.getElementById("main-site-header");
+            if (mainHeader) {
+                if (state.view === "exam") mainHeader.classList.add("hidden");
+                else mainHeader.classList.remove("hidden");
+            }
             const logoBox = document.getElementById("brand-logo-box");
             const profile = getStudentProfile();
             const hasValidProfile = Boolean(isValidStudentProfile(profile));
@@ -6976,6 +7054,8 @@
             openChapterModal,
             closeStartModal,
             setPendingMode,
+            setPendingExamLayout,
+            toggleExamLayoutMode,
             setPendingShuffle,
             launchChapterSession,
             launchDirectMockExam,
