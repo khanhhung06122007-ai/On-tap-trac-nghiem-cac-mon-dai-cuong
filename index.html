@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-23";
+        const APP_BUILD_VERSION = "2026-12-15-v25-27";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2196,7 +2196,6 @@
                                     <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(sub.updateNotice)}</div>
                                 </div>
                             ` : ''}
-                            ${chaptersHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Chưa có bài luyện tập nào trong học phần này.</div>'}
                             ${(() => {
                                 const wrongEntries = getActiveWrongEntries(sub.id);
                                 const wrongCnt = wrongEntries.length;
@@ -2236,6 +2235,7 @@
                                     </div>
                                 `;
                             })()}
+                            ${chaptersHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Chưa có bài luyện tập nào trong học phần này.</div>'}
                         </div>
 
                         <!-- Đề thi thử kết thúc học phần -->
@@ -2354,6 +2354,144 @@
         // ===================================================================
         // 8. MODAL CHUẨN BỊ & KHỞI TẠO PHIÊN LÀM BÀI
         // ===================================================================
+        function getWrongBankGroupedByExam(sub, entries) {
+            const groupsMap = new Map();
+            const chapterOrder = (sub.chapters || []).map(c => String(c.title || "").trim()).filter(Boolean);
+
+            entries.forEach(ent => {
+                const examName = (ent.sourceExams && ent.sourceExams.length > 0) ? ent.sourceExams[0] : sub.name;
+                if (!groupsMap.has(examName)) groupsMap.set(examName, []);
+                groupsMap.get(examName).push(ent);
+            });
+
+            return Array.from(groupsMap.entries())
+                .sort((a, b) => {
+                    const ia = chapterOrder.indexOf(a[0]);
+                    const ib = chapterOrder.indexOf(b[0]);
+                    if (ia !== -1 && ib !== -1) return ia - ib;
+                    if (ia !== -1) return -1;
+                    if (ib !== -1) return 1;
+                    return a[0].localeCompare(b[0], "vi");
+                })
+                .map(([examName, list]) => ({ examName, entries: list }));
+        }
+
+        function renderWrongBankReviewBody(subjectId, selectedGroupIdx = null) {
+            const sub = state.data.subjects.find(s => s.id === subjectId);
+            if (!sub) return;
+            const entries = getActiveWrongEntries(subjectId);
+            const bodyEl = document.getElementById("wrong-review-body");
+            if (!bodyEl) return;
+
+            const groups = getWrongBankGroupedByExam(sub, entries);
+            const letters = ["A", "B", "C", "D"];
+
+            if (selectedGroupIdx === null) {
+                bodyEl.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+                        <span class="text-xs font-extrabold text-slate-600">Chọn đề để xem các câu đã làm sai (${groups.length} đề):</span>
+                        <button type="button" onclick="renderWrongBankReviewBody('${sub.id}', 'ALL')"
+                            class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition">
+                            Xem tất cả (${entries.length} câu)
+                        </button>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${groups.map((grp, gIdx) => `
+                            <div onclick="renderWrongBankReviewBody('${sub.id}', ${gIdx})"
+                                class="bg-white hover:bg-rose-50/40 rounded-2xl border border-slate-200 hover:border-rose-300 p-3.5 sm:p-4 shadow-2xs cursor-pointer flex items-center justify-between gap-3 transition group">
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-[11px]">
+                                            ${grp.entries.length} câu sai
+                                        </span>
+                                    </div>
+                                    <div class="font-extrabold text-sm text-slate-900 group-hover:text-rose-700 transition">${escapeHTML(grp.examName)}</div>
+                                </div>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-rose-600 text-slate-700 group-hover:text-white text-xs font-extrabold flex items-center gap-1 shrink-0 transition">
+                                    <span>Xem câu sai</span>
+                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                </span>
+                            </div>
+                        `).join("")}
+                    </div>
+                `;
+                bodyEl.scrollTop = 0;
+                triggerIconsAndMath(bodyEl);
+                return;
+            }
+
+            let targetEntries = entries;
+            let headerLabel = `Tất cả câu đã làm sai (${entries.length} câu)`;
+            if (selectedGroupIdx !== "ALL" && groups[selectedGroupIdx]) {
+                targetEntries = groups[selectedGroupIdx].entries;
+                headerLabel = `${groups[selectedGroupIdx].examName} (${targetEntries.length} câu sai)`;
+            }
+
+            bodyEl.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 py-1">
+                    <button type="button" onclick="renderWrongBankReviewBody('${sub.id}', null)"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Danh sách đề</span>
+                    </button>
+                    <span class="text-xs font-extrabold text-rose-700 truncate max-w-md">${escapeHTML(headerLabel)}</span>
+                </div>
+                <div class="space-y-3 pt-1">
+                    ${targetEntries.map((ent, idx) => {
+                        const q = state.data.questions[ent.qId];
+                        if (!q) return "";
+                        const examBadgesHtml = (ent.sourceExams && ent.sourceExams.length > 0)
+                            ? ent.sourceExams.map(exName => `
+                                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] inline-flex items-center gap-1">
+                                    <i data-lucide="book-open" class="w-3 h-3 text-indigo-600"></i>
+                                    <span>Đề: ${escapeHTML(exName)}</span>
+                                </span>
+                            `).join("")
+                            : `
+                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] inline-flex items-center gap-1">
+                                    <i data-lucide="book-open" class="w-3 h-3 text-slate-500"></i>
+                                    <span>Đề: ${escapeHTML(sub.name)}</span>
+                                </span>
+                            `;
+                        return `
+                            <div class="bg-white rounded-2xl border-2 border-slate-200/90 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs shadow-2xs">Câu ${idx + 1}</span>
+                                        ${examBadgesHtml}
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-lg ${ent.wrongCount >= 2 ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-100 text-amber-800 border border-amber-300'} font-extrabold text-[11px] inline-flex items-center gap-1">
+                                            <i data-lucide="x-circle" class="w-3 h-3"></i>
+                                            <span>Sai ${ent.wrongCount} lần</span>
+                                        </span>
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[11px] inline-flex items-center gap-1">
+                                            <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                                            <span>Đúng ${ent.correctCount} lần</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">${escapeHTML((q.text || "").trim())}</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                                    ${(q.options || []).map((opt, oi) => `
+                                        <div class="px-2.5 py-1.5 rounded-lg border ${q.correctIndex === oi ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+                                            <span class="font-extrabold mr-1">${letters[oi]}.</span>${escapeHTML(opt)}
+                                        </div>
+                                    `).join("")}
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs space-y-1">
+                                    <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
+                                    ${q.explanation ? `<div class="text-slate-700 whitespace-pre-line"><span class="font-extrabold text-blue-900">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}</div>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            `;
+            bodyEl.scrollTop = 0;
+            triggerIconsAndMath(bodyEl);
+        }
+
         function openWrongBankReviewModal(subjectId) {
             const sub = state.data.subjects.find(s => s.id === subjectId);
             if (!sub) return;
@@ -2363,62 +2501,10 @@
                 return;
             }
             const titleEl = document.getElementById("wrong-review-title");
-            const bodyEl = document.getElementById("wrong-review-body");
             const startBtn = document.getElementById("wrong-review-start-btn");
             if (titleEl) titleEl.textContent = `Tổng hợp các câu đã làm sai (${entries.length} câu) • ${sub.name}`;
             if (startBtn) startBtn.onclick = () => { closeWrongBankReviewModal(); openWrongBankStartModal(subjectId); };
-            const letters = ["A", "B", "C", "D"];
-            if (bodyEl) {
-                bodyEl.innerHTML = entries.map((ent, idx) => {
-                    const q = state.data.questions[ent.qId];
-                    if (!q) return "";
-                    const examBadgesHtml = (ent.sourceExams && ent.sourceExams.length > 0)
-                        ? ent.sourceExams.map(exName => `
-                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] inline-flex items-center gap-1">
-                                <i data-lucide="book-open" class="w-3 h-3 text-indigo-600"></i>
-                                <span>Đề: ${escapeHTML(exName)}</span>
-                            </span>
-                        `).join("")
-                        : `
-                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] inline-flex items-center gap-1">
-                                <i data-lucide="book-open" class="w-3 h-3 text-slate-500"></i>
-                                <span>Đề: ${escapeHTML(sub.name)}</span>
-                            </span>
-                        `;
-                    return `
-                        <div class="bg-white rounded-2xl border-2 border-slate-200/90 p-3.5 sm:p-4 shadow-xs space-y-2.5">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs shadow-2xs">Câu ${idx + 1}</span>
-                                    ${examBadgesHtml}
-                                </div>
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-2.5 py-0.5 rounded-lg ${ent.wrongCount >= 2 ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-100 text-amber-800 border border-amber-300'} font-extrabold text-[11px] inline-flex items-center gap-1">
-                                        <i data-lucide="x-circle" class="w-3 h-3"></i>
-                                        <span>Sai ${ent.wrongCount} lần</span>
-                                    </span>
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[11px] inline-flex items-center gap-1">
-                                        <i data-lucide="check-circle-2" class="w-3 h-3"></i>
-                                        <span>Đúng ${ent.correctCount} lần</span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">${escapeHTML((q.text || "").trim())}</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-                                ${(q.options || []).map((opt, oi) => `
-                                    <div class="px-2.5 py-1.5 rounded-lg border ${q.correctIndex === oi ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-                                        <span class="font-extrabold mr-1">${letters[oi]}.</span>${escapeHTML(opt)}
-                                    </div>
-                                `).join("")}
-                            </div>
-                            <div class="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs space-y-1">
-                                <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
-                                ${q.explanation ? `<div class="text-slate-700 whitespace-pre-line"><span class="font-extrabold text-blue-900">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}</div>` : ''}
-                            </div>
-                        </div>
-                    `;
-                }).join("");
-            }
+            renderWrongBankReviewBody(subjectId, null);
             const modal = document.getElementById("wrong-bank-review-modal");
             if (modal) {
                 modal.classList.remove("hidden");
@@ -3038,16 +3124,25 @@
             if (!s || s.mode !== "practice") return;
             const q = s.questions[s.currentIndex];
             if (q.practiceSolved) return;
+            const isFirstAttempt = !q.practiceFirstAttemptRecorded;
 
             if (optIdx === q.correctIndex) {
                 q.practiceSolved = true;
                 if (q.userAnswer === null) q.userAnswer = optIdx;
                 markQuestionsMastered(s.subjectId, [q.questionId]);
+                if (isFirstAttempt) {
+                    q.practiceFirstAttemptRecorded = true;
+                    recordQuestionAttemptResults(s.subjectId, [{ questionId: q.questionId, isRight: true, isWrong: false }], { examId: s.examId, examTitle: s.examTitle });
+                }
             } else {
                 q.everWrongInPractice = true;
                 if (q.userAnswer === null) q.userAnswer = optIdx;
                 if (!q.practiceWrongAttempts.includes(optIdx)) {
                     q.practiceWrongAttempts.push(optIdx);
+                }
+                if (isFirstAttempt) {
+                    q.practiceFirstAttemptRecorded = true;
+                    recordQuestionAttemptResults(s.subjectId, [{ questionId: q.questionId, isRight: false, isWrong: true }], { examId: s.examId, examTitle: s.examTitle });
                 }
             }
 
@@ -3649,15 +3744,17 @@
                 .filter(q => s.mode === "practice" ? Boolean(q.practiceSolved) : (q.userAnswer === q.correctIndex))
                 .map(q => q.questionId);
             markQuestionsMastered(s.subjectId, masteredIds);
-            const attemptItemsForWrongBank = s.questions.map(q => {
-                const isR = s.mode === "practice"
-                    ? (q.userAnswer !== null && Boolean(q.practiceSolved) && !q.everWrongInPractice)
-                    : (q.userAnswer === q.correctIndex);
-                const isW = s.mode === "practice"
-                    ? (Boolean(q.everWrongInPractice) || (q.userAnswer !== null && !q.practiceSolved))
-                    : (q.userAnswer !== null && q.userAnswer !== q.correctIndex);
-                return { questionId: q.questionId, isRight: isR, isWrong: isW };
-            });
+            const attemptItemsForWrongBank = s.questions
+                .filter(q => s.mode !== "practice" || !q.practiceFirstAttemptRecorded)
+                .map(q => {
+                    const isR = s.mode === "practice"
+                        ? (q.userAnswer !== null && Boolean(q.practiceSolved) && !q.everWrongInPractice)
+                        : (q.userAnswer === q.correctIndex);
+                    const isW = s.mode === "practice"
+                        ? (Boolean(q.everWrongInPractice) || (q.userAnswer !== null && !q.practiceSolved))
+                        : (q.userAnswer !== null && q.userAnswer !== q.correctIndex);
+                    return { questionId: q.questionId, isRight: isR, isWrong: isW };
+                });
             recordQuestionAttemptResults(s.subjectId, attemptItemsForWrongBank, { examId: s.examId, examTitle: s.examTitle });
 
             const score10 = total > 0 ? Number(((correctCount / total) * 10).toFixed(2)) : 0;
@@ -3913,18 +4010,8 @@
                     <div class="bg-white rounded-2xl border-2 border-blue-700 overflow-hidden shadow-md">
                         <div class="bg-gradient-to-r from-blue-800 via-indigo-700 to-red-600 px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <div class="text-xs sm:text-sm font-extrabold text-amber-200 mb-1 flex items-center gap-1.5">
-                                    <span>${(() => {
-                                        const sc = Number(res.score10) || 0;
-                                        if (sc >= 9) return "🏆 Xuất sắc! Bạn đã hoàn thành bài làm với kết quả tuyệt vời!";
-                                        if (sc >= 8) return "🎉 Tuyệt vời! Chúc mừng bạn đã làm xong bài với điểm số rất tốt!";
-                                        if (sc >= 6.5) return "👏 Khá tốt! Chúc mừng bạn đã hoàn thành bài làm, cố gắng thêm chút nữa nhé!";
-                                        if (sc >= 5) return "👍 Đạt yêu cầu! Bạn đã hoàn thành bài làm, hãy ôn lại các câu sai để chắc kiến thức hơn.";
-                                        return "💪 Bạn đã hoàn thành bài làm! Hãy xem kỹ hướng dẫn giải và làm lại câu sai để cải thiện điểm nhé.";
-                                    })()}</span>
-                                </div>
                                 <span class="text-xs font-extrabold uppercase bg-white/20 px-2.5 py-0.5 rounded-full">
-                                    Lần làm thứ ${res.attemptNumber} • ${escapeHTML(res.studentName)}
+                                    Lần làm thứ ${res.attemptNumber}
                                 </span>
                                 <h1 class="text-base sm:text-lg font-black mt-1">${escapeHTML(res.examTitle)}</h1>
                             </div>
@@ -7153,6 +7240,14 @@
                 confirmReturnToSubject();
                 return;
             }
+            if (state.view === "result" && (state.activeSubjectId || state.currentResult?.subjectId)) {
+                state.activeSubjectId = state.activeSubjectId || state.currentResult.subjectId;
+                state.activeSubjectTab = "practice";
+                state.view = "subject";
+                renderApp();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+            }
             const prev = state.navHistory.pop();
             const targetView = !prev ? "home" : prev.view;
             if (state.isAdmin && targetView !== "admin") {
@@ -7528,6 +7623,7 @@
             goBack,
             handleLogoFileUpload,
             resetBrandLogo,
+            renderWrongBankReviewBody,
             openWrongBankReviewModal,
             closeWrongBankReviewModal,
             openWrongBankStartModal,
