@@ -651,7 +651,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-7";
+        const APP_BUILD_VERSION = "2026-12-15-v25-9";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -3062,22 +3062,24 @@
             }).join("");
 
             return `
-                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="shrink-0 flex items-center justify-between border-b border-slate-100 pb-2">
                     <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
-                        Câu hỏi số ${s.currentIndex + 1} / ${total}
+                        Câu hỏi số ${s.currentIndex + 1}
                     </span>
                     <span id="mock-chosen-label" class="text-xs font-bold ${q.userAnswer !== null ? 'text-blue-700' : 'text-slate-400'}">
                         ${q.userAnswer !== null ? `Đã chọn đáp án ${letters[q.userAnswer]}` : 'Chưa chọn đáp án'}
                     </span>
                 </div>
 
-                <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+                <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
+                    <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
 
-                <div class="space-y-2">
-                    ${optionsHTML}
+                    <div class="space-y-2 pb-1">
+                        ${optionsHTML}
+                    </div>
                 </div>
 
-                <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="shrink-0 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
                     <button type="button" onclick="jumpToMockQuestion(${s.currentIndex - 1})" ${s.currentIndex === 0 ? 'disabled' : ''}
                         class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-40 transition">
                         ← Câu trước
@@ -3137,7 +3139,7 @@
                     <div class="flex-1 min-w-0 w-full space-y-2.5">
                         ${buildExamTopActionBarHTML(s, "Phòng thi thử")}
 
-                        <div id="mock-question-box" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs space-y-3">
+                        <div id="mock-question-box" class="sticky top-14 lg:top-16 z-20 flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-6.5rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs gap-3">
                             ${buildMockQuestionBoxHTML(s)}
                         </div>
                     </div>
@@ -5446,7 +5448,7 @@
                                         <span class="text-[11px] font-extrabold uppercase text-red-600">Mục 3B • Đề Thi thử & Ma trận bốc câu hỏi</span>
                                         <h3 class="font-extrabold text-sm text-slate-900">Tải file Word (.docx) phân theo Phần & Chọn số câu bốc ngẫu nhiên</h3>
                                     </div>
-                                    <span class="px-2.5 py-1 rounded-xl bg-red-600 text-white font-extrabold text-xs">
+                                    <span id="mock-total-draw-badge" class="px-2.5 py-1 rounded-xl bg-red-600 text-white font-extrabold text-xs">
                                         Tổng đề thi: ${(mock.matrix || []).reduce((s, m) => s + (Number(m.count) || 0), 0)} câu
                                     </span>
                                 </div>
@@ -5488,9 +5490,19 @@
                                 <!-- Danh sách các Phần đã tải lên -->
                                 ${(sub.mockSections && sub.mockSections.length > 0) ? `
                                     <div class="space-y-2.5">
+                                        <div class="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                                <span class="font-extrabold text-blue-900 uppercase">Tổng hợp câu hỏi đã đưa lên:</span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-white border border-blue-200 font-extrabold text-blue-800">${sub.mockSections.length} phần</span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold">${sub.mockSections.reduce((sum, s) => sum + (s.questionIds || []).filter(id => Boolean(state.data.questions[id])).length, 0)} câu hỏi</span>
+                                            </div>
+                                            <div class="text-xs font-bold text-slate-700">
+                                                Đang chọn bốc vào đề: <span id="mock-summary-draw-count" class="font-extrabold text-red-700">${(mock.matrix || []).reduce((s, m) => s + (Number(m.count) || 0), 0)}</span> câu <span class="text-[11px] text-slate-500 font-normal">(Nhấn Enter để xuống phần tiếp theo)</span>
+                                            </div>
+                                        </div>
                                         <div class="flex items-center justify-between">
-                                            <h4 class="text-xs font-extrabold uppercase text-slate-700">Các Phần đã nhận diện (${sub.mockSections.length} phần)</h4>
-                                            <span class="text-[11px] text-slate-500">Chỉnh số câu muốn bốc ngẫu nhiên ở từng phần</span>
+                                            <h4 class="text-xs font-extrabold uppercase text-slate-700">Chi tiết từng Phần (${sub.mockSections.length} phần)</h4>
+                                            <span class="text-[11px] text-slate-500">Nhập số câu xong bấm "Lưu cấu hình Thi thử" bên dưới</span>
                                         </div>
                                         ${sub.mockSections.map((sec, secIdx) => {
                                             const secQuestions = (sec.questionIds || []).map(id => state.data.questions[id]).filter(Boolean);
@@ -5510,8 +5522,9 @@
                                                         <div class="flex flex-wrap items-center gap-2">
                                                             <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white px-2.5 py-1 rounded-xl border border-slate-200">
                                                                 <span>Bốc</span>
-                                                                <input type="number" min="0" max="${secQuestions.length}" value="${drawCount}"
-                                                                    onchange="updateMockSectionDrawCount('${sec.id}', this.value)"
+                                                                <input type="number" id="mock-draw-input-${secIdx}" min="0" max="${secQuestions.length}" value="${drawCount}"
+                                                                    oninput="handleMockSectionDrawInput(this, '${sec.id}', ${secQuestions.length})"
+                                                                    onkeydown="handleMockSectionDrawKeydown(event, ${secIdx})"
                                                                     class="w-14 px-1.5 py-0.5 rounded-lg border border-red-300 text-center font-extrabold text-red-700 bg-red-50/40">
                                                                 <span>/ ${secQuestions.length} câu</span>
                                                             </label>
@@ -6357,6 +6370,45 @@
             }
         }
 
+        function handleMockSectionDrawInput(inputEl, sectionId, maxQ) {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            if (!sub) return;
+            const rawStr = (inputEl.value || "").trim();
+            let count = rawStr === "" ? 0 : (parseInt(rawStr, 10) || 0);
+            if (count < 0) count = 0;
+            if (count > maxQ) {
+                count = maxQ;
+                inputEl.value = String(maxQ);
+            }
+            if (!sub.mockExam.matrix) sub.mockExam.matrix = [];
+            const existingIdx = sub.mockExam.matrix.findIndex(m => m.sectionId === sectionId);
+            if (count > 0) {
+                if (existingIdx >= 0) sub.mockExam.matrix[existingIdx].count = count;
+                else sub.mockExam.matrix.push({ sectionId, count });
+            } else if (existingIdx >= 0) {
+                sub.mockExam.matrix.splice(existingIdx, 1);
+            }
+            saveLocalCache();
+            const totalDraw = sub.mockExam.matrix.reduce((s, m) => s + (Number(m.count) || 0), 0);
+            const topBadge = document.getElementById("mock-total-draw-badge");
+            if (topBadge) topBadge.textContent = `Tổng đề thi: ${totalDraw} câu`;
+            const sumEl = document.getElementById("mock-summary-draw-count");
+            if (sumEl) sumEl.textContent = String(totalDraw);
+        }
+
+        function handleMockSectionDrawKeydown(event, secIdx) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                const nextInput = document.getElementById(`mock-draw-input-${secIdx + 1}`);
+                if (nextInput) {
+                    nextInput.focus();
+                    nextInput.select();
+                } else {
+                    event.target.blur();
+                }
+            }
+        }
+
         async function updateMockSectionDrawCount(sectionId, rawVal) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub || !sub.mockSections) return;
@@ -6372,8 +6424,7 @@
             } else if (existingIdx >= 0) {
                 sub.mockExam.matrix.splice(existingIdx, 1);
             }
-            await saveSystemBundleToCloud(`Đã cập nhật bốc ${count} câu từ "${sec.title}"!`);
-            renderApp();
+            saveLocalCache();
         }
 
         function toggleMockSectionInspect(sectionId) {
@@ -6989,6 +7040,8 @@
             removeMockMatrixRow,
             saveMockExamSettings,
             handleMockDocxUpload,
+            handleMockSectionDrawInput,
+            handleMockSectionDrawKeydown,
             updateMockSectionDrawCount,
             toggleMockSectionInspect,
             deleteMockSection,
