@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-27";
+        const APP_BUILD_VERSION = "2026-12-15-v25-28";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2216,8 +2216,8 @@
                                             </h4>
                                             <p class="text-xs text-slate-600 leading-relaxed">
                                                 ${wrongCnt > 0
-                                                    ? 'Gồm các câu chưa làm đúng lại sau lần sai đầu, hoặc các câu bạn đã làm sai từ 2 lần trở lên.'
-                                                    : 'Chưa có câu nào bị sai cần ôn lại. Các câu làm sai từ 2 lần trở lên sẽ tự động lưu tại đây.'}
+                                                    ? 'Gồm các câu làm sai ở chế độ Kiểm tra và các câu chọn sai ở lượt đầu tiên trong chế độ Luyện tập.'
+                                                    : 'Chưa có câu nào bị sai cần ôn lại. Các câu sai ở chế độ Kiểm tra hoặc chọn sai ngay lần đầu ở chế độ Luyện tập sẽ tự động lưu tại đây.'}
                                             </p>
                                         </div>
                                         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -2696,6 +2696,7 @@
                     userAnswer: null,
                     everWrongInPractice: false,
                     practiceSolved: false,
+                    practiceFirstAttemptRecorded: false,
                     practiceWrongAttempts: []
                 };
             });
@@ -4123,6 +4124,7 @@
                 userAnswer: null,
                 everWrongInPractice: false,
                 practiceSolved: false,
+                practiceFirstAttemptRecorded: false,
                 practiceWrongAttempts: []
             }));
 
