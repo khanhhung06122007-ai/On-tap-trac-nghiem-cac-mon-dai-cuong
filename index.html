@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-29";
+        const APP_BUILD_VERSION = "2026-12-15-v25-30";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1144,6 +1144,7 @@
             adminEditingChapterId: null,
             adminInspectChapterId: null,
             adminInspectMockSubjectId: null,
+            adminQuestionSearchQuery: "",
             adminExpandedMockSectionId: null,
             adminEditingMockQuestionId: null,
             adminInspectSubTab: "questions",
@@ -5741,6 +5742,193 @@
             `;
         }
 
+        function normalizeSearchText(str) {
+            return String(str || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d")
+                .replace(/Đ/g, "D")
+                .toLowerCase()
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function buildExamQuestionSearchResultsHTML(rawQuery) {
+            const qRaw = String(rawQuery || "").trim();
+            if (!qRaw) return "";
+            const qNorm = normalizeSearchText(qRaw);
+            const words = qNorm.split(" ").filter(Boolean);
+            if (words.length === 0) return "";
+
+            // Map each questionId -> list of exam locations (chapters + mock sections + matrix folders)
+            const examLocsMap = new Map();
+            const addLoc = (qid, loc) => {
+                if (!qid || !state.data.questions[qid]) return;
+                if (!examLocsMap.has(qid)) examLocsMap.set(qid, []);
+                const arr = examLocsMap.get(qid);
+                const exists = arr.some(x => x.type === loc.type && x.subjectName === loc.subjectName && x.examLabel === loc.examLabel);
+                if (!exists) arr.push(loc);
+            };
+
+            (state.data.subjects || []).forEach(sub => {
+                (sub.chapters || []).forEach((chap, cIdx) => {
+                    (chap.questionIds || []).forEach((qid, qIdx) => {
+                        addLoc(qid, {
+                            type: "chapter",
+                            subjectName: sub.name,
+                            examLabel: chap.title || `Bài ${cIdx + 1}`,
+                            qNum: qIdx + 1
+                        });
+                    });
+                });
+                (sub.mockSections || []).forEach((sec, sIdx) => {
+                    (sec.questionIds || []).forEach((qid, qIdx) => {
+                        addLoc(qid, {
+                            type: "mock",
+                            subjectName: sub.name,
+                            examLabel: `Đề thi thử${sec.title ? ' • ' + sec.title : ` • Phần ${sIdx + 1}`}`,
+                            qNum: qIdx + 1
+                        });
+                    });
+                });
+                const matrixFolders = ((sub.mockExam && sub.mockExam.matrix) || []).map(r => r.folderId).filter(Boolean);
+                if (matrixFolders.length > 0) {
+                    const fSet = new Set(matrixFolders);
+                    Object.values(state.data.questions || {}).forEach(q => {
+                        if (q && fSet.has(q.folderId)) {
+                            addLoc(q.id, {
+                                type: "mock",
+                                subjectName: sub.name,
+                                examLabel: "Đề thi thử",
+                                qNum: null
+                            });
+                        }
+                    });
+                }
+            });
+
+            const matches = [];
+            examLocsMap.forEach((locs, qid) => {
+                const q = state.data.questions[qid];
+                if (!q) return;
+                const textNorm = normalizeSearchText(q.text);
+                const optsNorm = normalizeSearchText((q.options || []).join(" "));
+                const inText = textNorm.includes(qNorm) || words.every(w => textNorm.includes(w));
+                const inOpts = !inText && (optsNorm.includes(qNorm) || words.every(w => optsNorm.includes(w)));
+                if (inText || inOpts) {
+                    matches.push({ q, locs, inText });
+                }
+            });
+
+            // Ưu tiên câu khớp trực tiếp trong nội dung câu hỏi, sau đó sắp xếp theo đề bài chương trước / đề thi thử sau
+            matches.sort((a, b) => {
+                if (a.inText !== b.inText) return a.inText ? -1 : 1;
+                const aHasChap = a.locs.some(l => l.type === "chapter");
+                const bHasChap = b.locs.some(l => l.type === "chapter");
+                if (aHasChap !== bHasChap) return aHasChap ? -1 : 1;
+                return b.locs.length - a.locs.length;
+            });
+
+            if (matches.length === 0) {
+                return `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+                        Không tìm thấy câu hỏi nào trong các đề khớp với "<strong class="text-slate-800">${escapeHTML(qRaw)}</strong>".
+                    </div>
+                `;
+            }
+
+            const letters = ["A", "B", "C", "D"];
+            const shown = matches.slice(0, 40);
+            return `
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
+                        <span>Tìm thấy <strong class="text-blue-700">${matches.length}</strong> câu hỏi trong các đề${matches.length > 40 ? ' (hiển thị 40 kết quả đầu — hãy nhập thêm từ để lọc gọn hơn)' : ''}:</span>
+                    </div>
+                    <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+                        ${shown.map(({ q, locs }) => {
+                            // Sắp xếp badge: bài chương lên trước, đề thi thử xuống sau
+                            const sortedLocs = [...locs].sort((x, y) => (x.type === y.type ? 0 : (x.type === "chapter" ? -1 : 1)));
+                            const badgesHTML = sortedLocs.map(loc => {
+                                const isMock = loc.type === "mock";
+                                return `
+                                    <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 ${isMock ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-blue-50 text-blue-800 border border-blue-200'}">
+                                        <i data-lucide="${isMock ? 'award' : 'book-open'}" class="w-3 h-3 shrink-0"></i>
+                                        <span>${escapeHTML(loc.subjectName)} • ${escapeHTML(loc.examLabel)}${loc.qNum ? ` (Câu ${loc.qNum})` : ''}</span>
+                                    </span>
+                                `;
+                            }).join("");
+                            return `
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 hover:border-blue-400 bg-slate-50/40 space-y-2">
+                                    <div class="flex flex-wrap items-start justify-between gap-2">
+                                        <div class="flex flex-wrap items-center gap-1.5">${badgesHTML}</div>
+                                        <button type="button" onclick="editSearchedLibraryQuestion('${q.id}')"
+                                            class="px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs shrink-0 transition">
+                                            Sửa câu này
+                                        </button>
+                                    </div>
+                                    <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                        ${(q.options || []).map((optText, optIdx) => {
+                                            const isRight = optIdx === q.correctIndex;
+                                            return `
+                                                <div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-start gap-2 ${isRight ? 'bg-emerald-50 border-emerald-400 text-emerald-950 font-bold' : 'bg-white border-slate-200 text-slate-700'}">
+                                                    <span class="font-extrabold shrink-0 ${isRight ? 'text-emerald-700' : 'text-slate-500'}">${letters[optIdx]}.</span>
+                                                    <span>${escapeHTML(optText)}</span>
+                                                </div>
+                                            `;
+                                        }).join("")}
+                                    </div>
+                                    ${q.explanation ? `
+                                        <div class="p-2 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-slate-700">
+                                            <span class="font-extrabold text-blue-900">Hướng dẫn giải: </span>
+                                            <span class="whitespace-pre-line">${escapeHTML(q.explanation)}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAdminQuestionSearch(val) {
+            state.adminQuestionSearchQuery = val;
+            const resEl = document.getElementById("admin-question-search-results");
+            const clearBtn = document.getElementById("admin-question-search-clear");
+            if (clearBtn) {
+                clearBtn.classList.toggle("hidden", !String(val || "").trim());
+            }
+            if (resEl) {
+                resEl.innerHTML = buildExamQuestionSearchResultsHTML(val);
+                triggerIconsAndMath(resEl);
+            }
+        }
+
+        function clearAdminQuestionSearch() {
+            state.adminQuestionSearchQuery = "";
+            const inp = document.getElementById("admin-question-search-input");
+            if (inp) {
+                inp.value = "";
+                inp.focus();
+            }
+            handleAdminQuestionSearch("");
+        }
+
+        function editSearchedLibraryQuestion(qid) {
+            const q = state.data.questions[qid];
+            if (!q) return;
+            if (q.folderId && state.data.folders.some(f => f.id === q.folderId)) {
+                state.adminSelectedFolderId = q.folderId;
+            }
+            state.adminEditingQuestionId = qid;
+            renderApp();
+            setTimeout(() => {
+                const ed = document.getElementById("library-single-editor");
+                if (ed) ed.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 60);
+        }
+
         function renderAdminMockInspector(sub) {
             const mock = sub.mockExam || { id: "mock-" + sub.id, title: `Đề thi thử kết thúc học phần ${sub.name}`, duration: 45, matrix: [] };
             const letters = ["A", "B", "C", "D"];
@@ -6603,7 +6791,35 @@
                     `;
                 }).join("");
 
+                const hasSearchQuery = Boolean((state.adminQuestionSearchQuery || "").trim());
                 tabBody = `
+                    <div class="space-y-4">
+                        <div class="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-xs space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase text-blue-700">Tìm nhanh câu hỏi trong các đề</span>
+                                    <h3 class="font-extrabold text-sm text-slate-900">Tìm câu hỏi ở Bài luyện tập & Đề thi thử để sửa nhanh</h3>
+                                </div>
+                            </div>
+                            <div class="relative flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <input type="text" id="admin-question-search-input"
+                                        value="${escapeHTML(state.adminQuestionSearchQuery || '')}"
+                                        oninput="handleAdminQuestionSearch(this.value)"
+                                        placeholder="Nhập vài từ trong câu hỏi (vd: quy phạm pháp luật có đặc điểm là)..."
+                                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:border-blue-700">
+                                </div>
+                                <button type="button" id="admin-question-search-clear" onclick="clearAdminQuestionSearch()"
+                                    class="${hasSearchQuery ? '' : 'hidden '}px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold shrink-0 transition">
+                                    Xóa tìm kiếm
+                                </button>
+                            </div>
+                            <div id="admin-question-search-results">
+                                ${hasSearchQuery ? buildExamQuestionSearchResultsHTML(state.adminQuestionSearchQuery) : ''}
+                            </div>
+                        </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -6729,6 +6945,7 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
                     </div>
                 `;
             } else if (state.adminTab === "settings") {
@@ -7576,6 +7793,9 @@
                     (sub.chapters || []).forEach(chap => {
                         chap.questionIds = (chap.questionIds || []).filter(id => id !== qid);
                     });
+                    (sub.mockSections || []).forEach(sec => {
+                        sec.questionIds = (sec.questionIds || []).filter(id => id !== qid);
+                    });
                 });
                 await saveSystemBundleToCloud("Đã xóa câu hỏi!");
                 renderApp();
@@ -8093,6 +8313,9 @@
             refreshAdminMockInspectorData,
             exportMockSubmissionsCSV,
             cleanupOldMockSubmissions,
+            handleAdminQuestionSearch,
+            clearAdminQuestionSearch,
+            editSearchedLibraryQuestion,
             loadMoreChapterSubmissions,
             cleanupOldChapterSubmissions,
             closeAdminChapterInspector,
