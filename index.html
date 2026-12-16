@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-37";
+        const APP_BUILD_VERSION = "2026-12-15-v25-40";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2330,35 +2330,27 @@
                                 const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
                                 return `
                                     <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
-                                                <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                                                <span>Cập nhật đáp án và hướng dẫn giải</span>
-                                            </div>
-                                            ${safeLink ? `
-                                                <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
-                                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-2xs shrink-0 transition">
-                                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                                    <span>Xem chi tiết</span>
-                                                    <i data-lucide="external-link" class="w-3 h-3"></i>
-                                                </a>
-                                            ` : ''}
+                                        <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
+                                            <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                                            <span>Cập nhật đáp án và hướng dẫn giải</span>
                                         </div>
                                         ${(sub.updateNotice || "").trim() ? `
-                                            <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(sub.updateNotice)}</div>
+                                            <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(sub.updateNotice)}</div>
                                         ` : ''}
                                         ${safeLink ? `
                                             <div class="pt-0.5">
                                                 <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
-                                                    class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:text-blue-900 hover:underline">
-                                                    <span>Xem chi tiết file tổng hợp nội dung chỉnh sửa</span>
-                                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-2xs transition">
+                                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                                    <span>Xem chi tiết</span>
+                                                    <i data-lucide="external-link" class="w-3 h-3"></i>
                                                 </a>
                                             </div>
                                         ` : ''}
                                     </div>
                                 `;
                             })() : ''}
+                            ${chaptersHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Chưa có bài luyện tập nào trong học phần này.</div>'}
                             ${(() => {
                                 const wrongEntries = getActiveWrongEntries(sub.id);
                                 const wrongCnt = wrongEntries.length;
@@ -2398,7 +2390,6 @@
                                     </div>
                                 `;
                             })()}
-                            ${chaptersHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Chưa có bài luyện tập nào trong học phần này.</div>'}
                         </div>
 
                         <!-- Đề thi thử kết thúc học phần -->
@@ -2636,7 +2627,7 @@
                                         </span>
                                     </div>
                                 </div>
-                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">${escapeHTML((q.text || "").trim())}</div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">${formatRichTextHTML((q.text || "").trim())}</div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
                                     ${(q.options || []).map((opt, oi) => `
                                         <div class="px-2.5 py-1.5 rounded-lg border ${q.correctIndex === oi ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-700'}">
@@ -2646,7 +2637,7 @@
                                 </div>
                                 <div class="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs space-y-1">
                                     <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
-                                    ${q.explanation ? `<div class="text-slate-700 whitespace-pre-line"><span class="font-extrabold text-blue-900">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}</div>` : ''}
+                                    ${q.explanation ? `<div class="text-slate-700 whitespace-pre-line"><span class="font-extrabold text-blue-900">Hướng dẫn giải:</span> ${formatRichTextHTML(q.explanation)}</div>` : ''}
                                 </div>
                             </div>
                         `;
@@ -3090,7 +3081,7 @@
                     <div class="font-extrabold text-slate-900 pt-0.5">
                         Hướng dẫn giải:
                     </div>
-                    <div class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHTML(qObj.explanation || "Xem lại kiến thức trọng tâm của chương này.")}</div>
+                    <div class="text-slate-700 leading-relaxed whitespace-pre-line">${formatRichTextHTML(qObj.explanation || "Xem lại kiến thức trọng tâm của chương này.")}</div>
                     <div class="pt-2 border-t border-blue-200/70 flex justify-end">
                         <button type="button"
                             data-exam-title="${escapeHTML(examTitle)}"
@@ -3192,7 +3183,7 @@
                             <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
                         </div>
 
-                        <div class="text-[13.5px] sm:text-[14px] font-bold text-slate-900 leading-[1.42] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+                        <div class="text-[13.5px] sm:text-[14px] font-bold text-slate-900 leading-[1.42] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
 
                         <div class="space-y-1.5">
                             ${optionsHTML}
@@ -3451,7 +3442,7 @@
                                     Câu ${idx + 1}
                                 </span>
                             </div>
-                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
                         </div>
                         <div class="space-y-2">
                             ${optsHTML}
@@ -3582,7 +3573,7 @@
                 </div>
 
                 <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
-                    <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+                    <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
 
                     <div class="space-y-2 pb-1">
                         ${optionsHTML}
@@ -4174,7 +4165,7 @@
                             ${isOriginalView ? `<span class="text-xs font-bold text-blue-700">Thứ tự đề gốc</span>` : ''}
                         </div>
 
-                        <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${escapeHTML((q.text || "").trim())}</div>
+                        <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
 
                         <div class="space-y-2">
                             ${optsHTML}
@@ -5118,7 +5109,7 @@
                 <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                     ${list.map((q, idx) => `
                         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
-                            <div class="font-bold text-slate-900">Câu ${idx + 1}: ${escapeHTML(q.text)}</div>
+                            <div class="font-bold text-slate-900">Câu ${idx + 1}: ${formatRichTextHTML(q.text)}</div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-slate-600">
                                 ${q.options.map((o, oi) => `
                                     <span class="${oi === q.correctIndex ? 'font-extrabold text-emerald-700' : ''}">
@@ -5126,7 +5117,7 @@
                                     </span>
                                 `).join("")}
                             </div>
-                            ${q.explanation ? `<div class="text-blue-700 italic truncate">Hướng dẫn giải: ${escapeHTML(q.explanation)}</div>` : ''}
+                            ${q.explanation ? `<div class="text-blue-700 italic truncate">Hướng dẫn giải: ${formatRichTextHTML(q.explanation)}</div>` : ''}
                         </div>
                     `).join("")}
                 </div>
@@ -5668,12 +5659,12 @@
                                     Câu ${qIdx + 1} • ${isRight ? 'Đúng' : (q.userAnswer === null ? 'Bỏ trống' : 'Sai')}
                                 </span>
                             </div>
-                            <div class="font-bold text-sm sm:text-[15px] text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                            <div class="font-bold text-sm sm:text-[15px] text-slate-900 whitespace-pre-line">${formatRichTextHTML(q.text)}</div>
                             <div class="space-y-1.5">${optsHTML}</div>
                             ${q.explanation ? `
                                 <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700">
                                     <div class="font-extrabold text-slate-900">Hướng dẫn giải:</div>
-                                    <div class="mt-0.5 whitespace-pre-line">${escapeHTML(q.explanation)}</div>
+                                    <div class="mt-0.5 whitespace-pre-line">${formatRichTextHTML(q.explanation)}</div>
                                 </div>
                             ` : ''}
                         </div>
@@ -5724,7 +5715,7 @@
                                         Sửa câu này
                                     </button>
                                 </div>
-                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${formatRichTextHTML(q.text)}</div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                     ${(q.options || []).map((optText, optIdx) => {
                                         const isRight = optIdx === q.correctIndex;
@@ -5739,7 +5730,7 @@
                                 ${q.explanation ? `
                                     <div class="p-2.5 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-slate-700">
                                         <span class="font-extrabold text-blue-900">Hướng dẫn giải: </span>
-                                        <span class="whitespace-pre-line">${escapeHTML(q.explanation)}</span>
+                                        <span class="whitespace-pre-line">${formatRichTextHTML(q.explanation)}</span>
                                     </div>
                                 ` : ''}
                             </div>
@@ -6052,7 +6043,7 @@
                                             Sửa câu này
                                         </button>
                                     </div>
-                                    <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                                    <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${formatRichTextHTML(q.text)}</div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                         ${(q.options || []).map((optText, optIdx) => {
                                             const isRight = optIdx === q.correctIndex;
@@ -6067,7 +6058,7 @@
                                     ${q.explanation ? `
                                         <div class="p-2 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-slate-700">
                                             <span class="font-extrabold text-blue-900">Hướng dẫn giải: </span>
-                                            <span class="whitespace-pre-line">${escapeHTML(q.explanation)}</span>
+                                            <span class="whitespace-pre-line">${formatRichTextHTML(q.explanation)}</span>
                                         </div>
                                     ` : ''}
                                 </div>
@@ -6174,7 +6165,7 @@
                                         <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">Đáp án đúng: ${letters[q.correctIndex] || "A"}</span>
                                     </div>
                                 </div>
-                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${formatRichTextHTML(q.text)}</div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                     ${(q.options || []).map((optText, optIdx) => {
                                         const isRight = optIdx === q.correctIndex;
@@ -6189,7 +6180,7 @@
                                 ${q.explanation ? `
                                     <div class="p-2.5 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-slate-700">
                                         <span class="font-extrabold text-blue-900">Hướng dẫn giải: </span>
-                                        <span class="whitespace-pre-line">${escapeHTML(q.explanation)}</span>
+                                        <span class="whitespace-pre-line">${formatRichTextHTML(q.explanation)}</span>
                                     </div>
                                 ` : ''}
                             </div>
@@ -6543,8 +6534,11 @@
                                     </h3>
                                     <p class="text-[11px] text-slate-500 mt-0.5">Nội dung này sẽ hiển thị ngay dưới dòng "Danh sách bài luyện tập & kiểm tra theo chương" để mọi người biết các câu vừa được cập nhật lại. Để trống nếu muốn ẩn.</p>
                                 </div>
-                                <textarea id="subject-update-notice-input" rows="3" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">${escapeHTML(sub.updateNotice || "")}</textarea>
+                                <div>
+                                    ${buildRichTextToolbarHTML('subject-update-notice-input')}
+                                    <textarea id="subject-update-notice-input" rows="3" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
+                                        class="w-full px-3.5 py-2.5 rounded-b-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">${escapeHTML(sub.updateNotice || "")}</textarea>
+                                </div>
                                 <div class="space-y-1">
                                     <label for="subject-update-notice-link-input" class="block text-[11px] font-bold text-slate-600">
                                         Đường dẫn file tổng hợp nội dung chỉnh sửa (tùy chọn — hiển thị nút "Xem chi tiết"):
@@ -6686,7 +6680,7 @@
                                                                 <label class="flex items-start gap-2.5 p-2 hover:bg-blue-50/50 cursor-pointer text-xs">
                                                                     <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChapQuestionSelection('${q.id}')" class="mt-0.5 rounded border-slate-300 text-blue-700">
                                                                     <span class="font-bold text-slate-500 shrink-0">#${qIdx + 1}</span>
-                                                                    <span class="text-slate-800 line-clamp-2">${escapeHTML(q.text)}</span>
+                                                                    <span class="text-slate-800 line-clamp-2">${formatRichTextHTML(q.text)}</span>
                                                                 </label>
                                                             `;
                                                         }).join("") || '<p class="p-4 text-center text-xs text-slate-400">Không có câu hỏi nào trong thư mục này.</p>'}
@@ -6849,7 +6843,7 @@
                                                                             </div>
                                                                             <div>
                                                                                 <label class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung câu hỏi:</label>
-                                                                                <textarea id="edit-mock-q-text" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">${escapeHTML(q.text)}</textarea>
+                                                                                ${buildRichTextToolbarHTML('edit-mock-q-text')}<textarea id="edit-mock-q-text" rows="3" class="w-full px-3 py-2 rounded-b-xl border border-slate-300 text-xs font-semibold">${formatRichTextHTML(q.text)}</textarea>
                                                                             </div>
                                                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                                                                 ${[0, 1, 2, 3].map(oi => `
@@ -6869,7 +6863,7 @@
                                                                                 </div>
                                                                                 <div class="sm:col-span-2">
                                                                                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Hướng dẫn giải:</label>
-                                                                                    <textarea id="edit-mock-q-exp" rows="3" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs">${escapeHTML(q.explanation || '')}</textarea>
+                                                                                    ${buildRichTextToolbarHTML('edit-mock-q-exp')}<textarea id="edit-mock-q-exp" rows="3" class="w-full px-2.5 py-1.5 rounded-b-xl border border-slate-300 text-xs">${escapeHTML(q.explanation || '')}</textarea>
                                                                                 </div>
                                                                             </div>
                                                                             <div class="flex justify-end gap-2">
@@ -6881,7 +6875,7 @@
                                                                 return `
                                                                     <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-1.5 text-xs">
                                                                         <div class="flex items-start justify-between gap-2">
-                                                                            <div class="font-bold text-slate-900 whitespace-pre-line"><span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 mr-1.5 text-[11px]">Câu ${qIdx + 1}</span>${escapeHTML(q.text)}</div>
+                                                                            <div class="font-bold text-slate-900 whitespace-pre-line"><span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 mr-1.5 text-[11px]">Câu ${qIdx + 1}</span>${formatRichTextHTML(q.text)}</div>
                                                                             <div class="flex items-center gap-1.5 shrink-0">
                                                                                 <button onclick="startEditMockQuestion('${q.id}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px]">Sửa</button>
                                                                                 <button onclick="deleteMockQuestion('${sec.id}', '${q.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px]">Xóa</button>
@@ -6896,7 +6890,7 @@
                                                                         </div>
                                                                         <div class="mt-1.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200 text-[11px] text-slate-700 space-y-1">
                                                                             <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
-                                                                            ${q.explanation ? `<div class="whitespace-pre-line"><span class="font-extrabold text-amber-800">Hướng dẫn giải:</span> ${escapeHTML(q.explanation)}</div>` : ''}
+                                                                            ${q.explanation ? `<div class="whitespace-pre-line"><span class="font-extrabold text-amber-800">Hướng dẫn giải:</span> ${formatRichTextHTML(q.explanation)}</div>` : ''}
                                                                         </div>
                                                                     </div>
                                                                 `;
@@ -7098,7 +7092,7 @@
                                         <button onclick="state.adminEditingQuestionId = null; renderApp();" class="text-xs font-bold text-slate-500 underline">Đóng</button>
                                     </div>
                                     <form onsubmit="saveSingleLibraryQuestion(event)" class="space-y-2.5">
-                                        <textarea id="edit-q-text" rows="3" required class="w-full p-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm">${escapeHTML(editingQ.text)}</textarea>
+                                        <div>${buildRichTextToolbarHTML('edit-q-text')}<textarea id="edit-q-text" rows="3" required class="w-full p-2.5 rounded-b-xl border border-slate-300 text-xs sm:text-sm">${escapeHTML(editingQ.text)}</textarea></div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             ${[0, 1, 2, 3].map(i => `
                                                 <input type="text" id="edit-q-opt-${i}" required value="${escapeHTML(editingQ.options[i] || '')}"
@@ -7112,8 +7106,11 @@
                                         </div>
                                         <div class="space-y-1">
                                             <label for="edit-q-exp" class="block text-[11px] font-extrabold text-slate-600 uppercase">Hướng dẫn giải (hỗ trợ mã LaTeX $...$)</label>
-                                            <textarea id="edit-q-exp" rows="5" placeholder="Nhập hướng dẫn giải chi tiết (hỗ trợ xuống dòng và mã LaTeX $...$)..."
-                                                class="w-full p-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm leading-relaxed resize-y focus:outline-none focus:border-blue-600">${escapeHTML(editingQ.explanation || '')}</textarea>
+                                            <div>
+                                                ${buildRichTextToolbarHTML('edit-q-exp')}
+                                                <textarea id="edit-q-exp" rows="5" placeholder="Nhập hướng dẫn giải chi tiết (hỗ trợ xuống dòng và mã LaTeX $...$)..."
+                                                    class="w-full p-2.5 rounded-b-xl border border-slate-300 text-xs sm:text-sm leading-relaxed resize-y focus:outline-none focus:border-blue-600">${escapeHTML(editingQ.explanation || '')}</textarea>
+                                            </div>
                                         </div>
                                         <div class="flex justify-end">
                                             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 text-white font-extrabold text-xs">
@@ -7143,7 +7140,7 @@
                                                 </div>
                                             </div>
 
-                                            <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${escapeHTML(q.text)}</div>
+                                            <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line">${formatRichTextHTML(q.text)}</div>
 
                                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5">
                                                 ${(q.options || []).map((optText, optIdx) => {
@@ -7160,7 +7157,7 @@
                                             ${q.explanation ? `
                                                 <div class="p-2.5 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-slate-700">
                                                     <span class="font-extrabold text-blue-900">Hướng dẫn giải: </span>
-                                                    <span class="whitespace-pre-line">${escapeHTML(q.explanation)}</span>
+                                                    <span class="whitespace-pre-line">${formatRichTextHTML(q.explanation)}</span>
                                                 </div>
                                             ` : ''}
                                         </div>
@@ -8209,6 +8206,153 @@
                 .replace(/'/g, "&#039;");
         }
 
+        function formatRichTextHTML(rawText) {
+            const raw = String(rawText || "");
+            if (!raw) return "";
+            const latexTokens = [];
+            const protectedRaw = raw.replace(/\$\$[\s\S]+?\$\$|\$[^\n$]+?\$/g, (m) => {
+                const key = `@@LATEX_TOKEN_${latexTokens.length}@@`;
+                latexTokens.push(m);
+                return key;
+            });
+
+            let out = escapeHTML(protectedRaw);
+
+            // Links: [text](url)
+            out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawUrl) => {
+                const decodedUrl = rawUrl.replace(/&amp;/g, "&").trim();
+                const safeUrl = /^https?:\/\//i.test(decodedUrl) ? decodedUrl : ("https://" + decodedUrl.replace(/^\/+/, ""));
+                return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 font-bold underline hover:text-blue-900">${label}</a>`;
+            });
+
+            // Size tags: [size=sm|md|lg|xl]...[/size]
+            const sizeClassMap = {
+                sm: "text-[11px] leading-snug",
+                md: "text-xs sm:text-sm",
+                lg: "text-sm sm:text-base font-semibold",
+                xl: "text-base sm:text-lg font-bold"
+            };
+            out = out.replace(/\[size=(sm|md|lg|xl)\]([\s\S]*?)\[\/size\]/g, (_, sz, inner) => {
+                return `<span class="${sizeClassMap[sz] || ''}">${inner}</span>`;
+            });
+
+            // Bold **...** and Italic *...* and Underline <u>...</u>
+            out = out.replace(/\*\*([\s\S]+?)\*\*/g, '<strong class="font-extrabold">$1</strong>');
+            out = out.replace(/(^|[^*])\*([^\s*][\s\S]*?[^\s*]|[^\s*])\*(?!\*)/g, '$1<em class="italic">$2</em>');
+            out = out.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi, '<span class="underline">$1</span>');
+
+            // Restore LaTeX
+            out = out.replace(/@@LATEX_TOKEN_(\d+)@@/g, (_, idx) => escapeHTML(latexTokens[Number(idx)] || ""));
+            return out;
+        }
+
+        function buildRichTextToolbarHTML(targetId) {
+            return `
+                <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 rounded-t-xl bg-slate-100 border border-b-0 border-slate-300 text-xs">
+                    <button type="button" onclick="applyRichFormat('${targetId}', 'bold')" title="Bôi đậm (**chữ**)"
+                        class="w-7 h-7 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 font-black text-slate-800 flex items-center justify-center transition">B</button>
+                    <button type="button" onclick="applyRichFormat('${targetId}', 'italic')" title="In nghiêng (*chữ*)"
+                        class="w-7 h-7 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 italic font-serif font-bold text-slate-800 flex items-center justify-center transition">I</button>
+                    <button type="button" onclick="applyRichFormat('${targetId}', 'underline')" title="Gạch chân (<u>chữ</u>)"
+                        class="w-7 h-7 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 underline font-bold text-slate-800 flex items-center justify-center transition">U</button>
+                    <select onchange="applyRichSizeFormat('${targetId}', this)" title="Kích cỡ chữ"
+                        class="h-7 px-2 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer focus:outline-none">
+                        <option value="">Cỡ chữ</option>
+                        <option value="sm">Nhỏ</option>
+                        <option value="md">Vừa</option>
+                        <option value="lg">Lớn</option>
+                        <option value="xl">Rất lớn</option>
+                    </select>
+                    <button type="button" onclick="openRichLinkModal('${targetId}')" title="Chèn liên kết"
+                        class="h-7 px-2.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-[11px] font-bold text-blue-700 inline-flex items-center gap-1 transition">
+                        <i data-lucide="link" class="w-3 h-3"></i>
+                        <span>Chèn link</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function wrapTextareaSelection(el, prefix, suffix, defaultPlaceholder) {
+            if (!el) return;
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? el.value.length;
+            const selected = el.value.slice(start, end) || defaultPlaceholder;
+            const replacement = prefix + selected + suffix;
+            el.value = el.value.slice(0, start) + replacement + el.value.slice(end);
+            el.focus();
+            const newStart = start + prefix.length;
+            const newEnd = newStart + selected.length;
+            el.setSelectionRange(newStart, newEnd);
+        }
+
+        function applyRichFormat(targetId, type) {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            if (type === "bold") wrapTextareaSelection(el, "**", "**", "chữ đậm");
+            else if (type === "italic") wrapTextareaSelection(el, "*", "*", "chữ nghiêng");
+            else if (type === "underline") wrapTextareaSelection(el, "<u>", "</u>", "chữ gạch chân");
+        }
+
+        function applyRichSizeFormat(targetId, selectEl) {
+            const sz = selectEl ? selectEl.value : "";
+            if (!sz) return;
+            const el = document.getElementById(targetId);
+            wrapTextareaSelection(el, `[size=${sz}]`, `[/size]`, "nội dung");
+            if (selectEl) selectEl.value = "";
+        }
+
+        let _richLinkTarget = { id: "", start: 0, end: 0 };
+        function openRichLinkModal(targetId) {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? el.value.length;
+            const selected = el.value.slice(start, end);
+            _richLinkTarget = { id: targetId, start, end };
+            const textInp = document.getElementById("rich-link-text-input");
+            const urlInp = document.getElementById("rich-link-url-input");
+            if (textInp) textInp.value = selected || "";
+            if (urlInp) urlInp.value = "";
+            const modal = document.getElementById("rich-link-modal");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+                triggerIconsAndMath(modal);
+                setTimeout(() => {
+                    if (selected && urlInp) urlInp.focus();
+                    else if (textInp) textInp.focus();
+                }, 40);
+            }
+        }
+
+        function closeRichLinkModal() {
+            const modal = document.getElementById("rich-link-modal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function confirmRichLinkInsert(e) {
+            if (e) e.preventDefault();
+            const textInp = document.getElementById("rich-link-text-input");
+            const urlInp = document.getElementById("rich-link-url-input");
+            const label = (textInp?.value || "").trim() || "Xem liên kết";
+            let url = (urlInp?.value || "").trim();
+            if (!url) return;
+            if (!/^https?:\/\//i.test(url)) url = "https://" + url.replace(/^\/+/, "");
+            const el = document.getElementById(_richLinkTarget.id);
+            if (el) {
+                const start = _richLinkTarget.start;
+                const end = _richLinkTarget.end;
+                const md = `[${label}](${url})`;
+                el.value = el.value.slice(0, start) + md + el.value.slice(end);
+                el.focus();
+                el.setSelectionRange(start + md.length, start + md.length);
+            }
+            closeRichLinkModal();
+        }
+
         function showToast(msg, type = "success") {
             const box = document.getElementById("toast-container");
             const el = document.createElement("div");
@@ -8576,6 +8720,11 @@
             cleanupOldMockSubmissions,
             submitAdminQuestionSearch,
             deleteSelectedSubject,
+            applyRichFormat,
+            applyRichSizeFormat,
+            openRichLinkModal,
+            closeRichLinkModal,
+            confirmRichLinkInsert,
             clearAdminQuestionSearch,
             editSearchedLibraryQuestion,
             loadMoreChapterSubmissions,
@@ -8635,5 +8784,36 @@
             bootSystem();
         });
     </script>
+    <!-- Modal chèn liên kết cho trình soạn thảo định dạng -->
+    <div id="rich-link-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+            <div class="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 font-extrabold text-sm">
+                    <i data-lucide="link" class="w-4 h-4"></i>
+                    <span>Chèn liên kết (Link)</span>
+                </div>
+                <button type="button" onclick="closeRichLinkModal()" class="p-1 rounded-lg hover:bg-white/20 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="confirmRichLinkInsert(event)" class="p-4 space-y-3">
+                <div>
+                    <label for="rich-link-text-input" class="block text-xs font-bold text-slate-700 mb-1">Chữ hiển thị:</label>
+                    <input type="text" id="rich-link-text-input" required placeholder="VD: Bấm vào đây để xem tài liệu"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-blue-600">
+                </div>
+                <div>
+                    <label for="rich-link-url-input" class="block text-xs font-bold text-slate-700 mb-1">Đường dẫn (URL):</label>
+                    <input type="text" id="rich-link-url-input" required placeholder="https://drive.google.com/..."
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-blue-600">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeRichLinkModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Hủy</button>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold">Chèn liên kết</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </body>
 </html>
