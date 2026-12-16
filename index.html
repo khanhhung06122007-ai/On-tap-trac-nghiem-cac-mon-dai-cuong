@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-40";
+        const APP_BUILD_VERSION = "2026-12-15-v25-41";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -6536,8 +6536,11 @@
                                 </div>
                                 <div>
                                     ${buildRichTextToolbarHTML('subject-update-notice-input')}
-                                    <textarea id="subject-update-notice-input" rows="3" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
+                                    <textarea id="subject-update-notice-input" rows="3" oninput="updateRichPreviewFor('subject-update-notice-input')" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
                                         class="w-full px-3.5 py-2.5 rounded-b-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">${escapeHTML(sub.updateNotice || "")}</textarea>
+                                    <div id="subject-update-notice-input-preview" class="${(sub.updateNotice || '').trim() ? '' : 'hidden '}mt-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200">
+                                        ${(sub.updateNotice || '').trim() ? `<div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">Xem trước hiển thị:</div><div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(sub.updateNotice)}</div>` : ''}
+                                    </div>
                                 </div>
                                 <div class="space-y-1">
                                     <label for="subject-update-notice-link-input" class="block text-[11px] font-bold text-slate-600">
@@ -8222,7 +8225,7 @@
             out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawUrl) => {
                 const decodedUrl = rawUrl.replace(/&amp;/g, "&").trim();
                 const safeUrl = /^https?:\/\//i.test(decodedUrl) ? decodedUrl : ("https://" + decodedUrl.replace(/^\/+/, ""));
-                return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 font-bold underline hover:text-blue-900">${label}</a>`;
+                return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;" class="text-blue-600 font-bold underline hover:text-blue-800">${label}</a>`;
             });
 
             // Size tags: [size=sm|md|lg|xl]...[/size]
@@ -8283,6 +8286,22 @@
             const newStart = start + prefix.length;
             const newEnd = newStart + selected.length;
             el.setSelectionRange(newStart, newEnd);
+            updateRichPreviewFor(el.id);
+        }
+
+        function updateRichPreviewFor(targetId) {
+            const el = document.getElementById(targetId);
+            const prev = document.getElementById(targetId + "-preview");
+            if (!el || !prev) return;
+            const val = (el.value || "").trim();
+            if (!val) {
+                prev.classList.add("hidden");
+                prev.innerHTML = "";
+                return;
+            }
+            prev.classList.remove("hidden");
+            prev.innerHTML = `<div class="text-[10px] font-extrabold uppercase text-slate-400 mb-1">Xem trước hiển thị:</div><div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(el.value)}</div>`;
+            triggerIconsAndMath(prev);
         }
 
         function applyRichFormat(targetId, type) {
@@ -8349,6 +8368,7 @@
                 el.value = el.value.slice(0, start) + md + el.value.slice(end);
                 el.focus();
                 el.setSelectionRange(start + md.length, start + md.length);
+                updateRichPreviewFor(el.id);
             }
             closeRichLinkModal();
         }
@@ -8725,6 +8745,7 @@
             openRichLinkModal,
             closeRichLinkModal,
             confirmRichLinkInsert,
+            updateRichPreviewFor,
             clearAdminQuestionSearch,
             editSearchedLibraryQuestion,
             loadMoreChapterSubmissions,
