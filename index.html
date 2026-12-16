@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-16-v25-42";
+        const APP_BUILD_VERSION = "2026-12-16-v25-43";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1290,6 +1290,8 @@
             adminShowVisitorList: false,
             adminVisitorsListLoaded: false,
             adminVisitorsList: [],
+            adminAccountSubmissionsCache: {},
+            adminAccountInspector: null,
             adminCloudStats: { visitors: 0, totalAttempts: 0, linkCounts: {} },
             globalHallOfFame: [],
             globalHallOfFameLoaded: false
@@ -4004,6 +4006,7 @@
                     wrongCount: resultObj.wrongCount,
                     total: resultObj.totalQuestions,
                     totalQuestions: resultObj.totalQuestions,
+                    elapsedSeconds: resultObj.elapsedSeconds || 0,
                     timeText: resultObj.completedAt,
                     completedAt: resultObj.completedAt,
                     timestamp: resultObj.timestamp || Date.now(),
@@ -5542,7 +5545,188 @@
         }
 
         // Mở modal xem chi tiết bài làm của thí sinh trong Quản trị viên
-        function openAdminSubmissionDetail(idxOrDocId) {
+        function renderAdminAccountInspectorModal() {
+            const acc = state.adminAccountInspector;
+            if (!acc) return;
+            const modal = document.getElementById("admin-submission-detail-modal");
+            const titleEl = document.getElementById("admin-subm-modal-title");
+            const bodyEl = document.getElementById("admin-subm-modal-body");
+
+            const list = acc.submissions || [];
+            const avgScore = list.length > 0
+                ? (list.reduce((sum, s) => sum + (Number(s.score10) || 0), 0) / list.length).toFixed(2)
+                : "—";
+
+            titleEl.textContent = `${acc.studentName || "Thí sinh ẩn danh"}${acc.studentMajor ? " • " + acc.studentMajor : ""} (${list.length} bài đã làm)`;
+
+            const devArg = escapeHTML(acc.deviceId || "").replace(/'/g, "\'");
+            const nameArg = escapeHTML(acc.studentName || "Thí sinh ẩn danh").replace(/'/g, "\'");
+            const majorArg = escapeHTML(acc.studentMajor || "").replace(/'/g, "\'");
+
+            const rowsHTML = list.map((subm, idx) => {
+                const modeLabel = subm.mode === "mock" ? "Thi thử" : (subm.mode === "exam" ? "Kiểm tra" : "Luyện tập");
+                const modeCls = subm.mode === "mock"
+                    ? "bg-red-50 text-red-700 border border-red-200"
+                    : (subm.mode === "exam" ? "bg-blue-50 text-blue-700 border border-blue-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200");
+                const corNum = subm.correctCount ?? subm.correct ?? 0;
+                const totNum = subm.totalQuestions ?? subm.total ?? 0;
+                const scoreVal = subm.score10 ?? 0;
+                const timeVal = subm.completedAt || subm.timeText || "—";
+                const durVal = Number(subm.elapsedSeconds || 0) > 0 ? formatSeconds(subm.elapsedSeconds) : "";
+                return `
+                    <tr class="border-b border-slate-100 hover:bg-blue-50/40 transition">
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-extrabold text-slate-900">${escapeHTML(subm.examTitle || "Đề thi")}</div>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="text-[11px] font-semibold text-slate-500">${escapeHTML(subm.subjectName || "")}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${modeCls}">${modeLabel}</span>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div class="font-black text-blue-700 text-sm">${scoreVal} điểm</div>
+                            <div class="text-[11px] text-slate-500">${corNum}/${totNum} câu đúng</div>
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="font-semibold text-slate-700">${escapeHTML(timeVal)}</div>
+                            ${durVal ? `<div class="text-[11px] text-slate-500">Làm trong: ${escapeHTML(durVal)}</div>` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <button onclick="openAdminSubmissionDetail('${subm.docId}', true)"
+                                class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-[11px] shadow-2xs transition">
+                                Xem đề & bài làm
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+
+            bodyEl.innerHTML = `
+                <div class="bg-white rounded-2xl border border-blue-200 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono font-bold">${escapeHTML(acc.deviceId || "Chưa có mã máy")}</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-extrabold">Tổng: ${list.length} bài</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-extrabold">TB: ${avgScore} điểm</span>
+                    </div>
+                    <button onclick="openAdminAccountInspector('${devArg}', '${nameArg}', '${majorArg}', true)"
+                        class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1 transition">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Làm mới</span>
+                    </button>
+                </div>
+                ${acc.loading ? `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs font-bold text-slate-500">
+                        Đang tải danh sách bài đã làm của ${escapeHTML(acc.studentName || "thí sinh")}...
+                    </div>
+                ` : `
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-100 border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-700">
+                                    <tr>
+                                        <th class="py-2.5 px-3 text-center w-12">STT</th>
+                                        <th class="py-2.5 px-3">Đề bài & Học phần</th>
+                                        <th class="py-2.5 px-3 text-center">Điểm chi tiết</th>
+                                        <th class="py-2.5 px-3">Thời gian</th>
+                                        <th class="py-2.5 px-3 text-right">Chi tiết</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHTML || '<tr><td colspan="5" class="py-8 text-center text-slate-400">Tài khoản này chưa có bài nộp nào được lưu trên máy chủ.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `}
+            `;
+
+            if (fromAccountInspector && state.adminAccountInspector) {
+                const durText = Number(subm.elapsedSeconds || 0) > 0 ? ` • Làm trong: <strong>${escapeHTML(formatSeconds(subm.elapsedSeconds))}</strong>` : "";
+                const backBanner = `
+                    <div class="bg-white rounded-2xl border border-blue-200 p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                        <button onclick="renderAdminAccountInspectorModal()"
+                            class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            <span>Quay lại danh sách bài của ${escapeHTML(state.adminAccountInspector.studentName || "thí sinh")}</span>
+                        </button>
+                        <div class="text-xs text-slate-600">
+                            Điểm: <strong class="text-blue-700">${scoreVal} (${corVal}/${totVal})</strong> • Nộp lúc: <strong>${escapeHTML(timeVal)}</strong>${durText}
+                        </div>
+                    </div>
+                `;
+                bodyEl.innerHTML = backBanner + bodyEl.innerHTML;
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            triggerIconsAndMath(bodyEl);
+        }
+
+        async function openAdminAccountInspector(deviceId, studentName, studentMajor = "", forceRefresh = false) {
+            const dev = String(deviceId || "").trim();
+            const name = String(studentName || "Thí sinh ẩn danh").trim();
+            const major = String(studentMajor || "").trim();
+            const cacheKey = dev || ("name:" + name.toLowerCase());
+
+            if (!forceRefresh && Array.isArray(state.adminAccountSubmissionsCache[cacheKey])) {
+                state.adminAccountInspector = {
+                    deviceId: dev,
+                    studentName: name,
+                    studentMajor: major,
+                    cacheKey,
+                    submissions: state.adminAccountSubmissionsCache[cacheKey],
+                    loading: false
+                };
+                renderAdminAccountInspectorModal();
+                return;
+            }
+
+            state.adminAccountInspector = {
+                deviceId: dev,
+                studentName: name,
+                studentMajor: major,
+                cacheKey,
+                submissions: [],
+                loading: true
+            };
+            renderAdminAccountInspectorModal();
+
+            if (!db) {
+                state.adminAccountInspector.loading = false;
+                renderAdminAccountInspectorModal();
+                return;
+            }
+
+            try {
+                const qRef = dev
+                    ? query(collection(db, "submissions"), where("deviceId", "==", dev), limit(100))
+                    : query(collection(db, "submissions"), where("studentName", "==", name), limit(100));
+                const snap = await getDocs(qRef);
+                const list = [];
+                snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
+                list.sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+                // Gộp vào cloudSubmissions để openAdminSubmissionDetail tìm thấy ngay
+                const mapById = new Map((state.cloudSubmissions || []).map(x => [x.docId, x]));
+                list.forEach(item => mapById.set(item.docId, item));
+                state.cloudSubmissions = Array.from(mapById.values()).sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
+
+                state.adminAccountSubmissionsCache[cacheKey] = list;
+                if (state.adminAccountInspector && state.adminAccountInspector.cacheKey === cacheKey) {
+                    state.adminAccountInspector.submissions = list;
+                    state.adminAccountInspector.loading = false;
+                    renderAdminAccountInspectorModal();
+                }
+            } catch (err) {
+                if (state.adminAccountInspector && state.adminAccountInspector.cacheKey === cacheKey) {
+                    state.adminAccountInspector.loading = false;
+                    renderAdminAccountInspectorModal();
+                }
+                showToast("Không tải được danh sách bài làm của tài khoản này.", "error");
+            }
+        }
+
+        function openAdminSubmissionDetail(idxOrDocId, fromAccountInspector = false) {
             const subm = typeof idxOrDocId === "number"
                 ? state.cloudSubmissions[idxOrDocId]
                 : state.cloudSubmissions.find(s => s.docId === idxOrDocId);
@@ -5766,7 +5950,12 @@
                                         const totNum = subm.totalQuestions ?? subm.total ?? 0;
                                         return `
                                             <tr class="border-b border-slate-100 hover:bg-blue-50/40">
-                                                <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(subm.studentName || "Thí sinh ẩn danh")}</td>
+                                                <td class="py-2.5 px-3 font-bold text-slate-900">
+                                                    <button type="button" onclick="openAdminAccountInspector('${escapeHTML(subm.deviceId || "").replace(/'/g, "\'")}', '${escapeHTML(subm.studentName || "Thí sinh ẩn danh").replace(/'/g, "\'")}', '${escapeHTML(subm.studentMajor || "").replace(/'/g, "\'")}')"
+                                                        class="text-left font-extrabold text-blue-700 hover:underline cursor-pointer">
+                                                        ${escapeHTML(subm.studentName || "Thí sinh ẩn danh")}
+                                                    </button>
+                                                </td>
                                                 <td class="py-2.5 px-3 text-center">
                                                     <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[11px]">${modeLabel}</span>
                                                 </td>
@@ -6268,7 +6457,12 @@
                                         const totNum = subm.totalQuestions ?? subm.total ?? 0;
                                         return `
                                             <tr class="border-b border-slate-100 hover:bg-blue-50/40">
-                                                <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHTML(subm.studentName || "Thí sinh ẩn danh")}</td>
+                                                <td class="py-2.5 px-3 font-bold text-slate-900">
+                                                    <button type="button" onclick="openAdminAccountInspector('${escapeHTML(subm.deviceId || "").replace(/'/g, "\'")}', '${escapeHTML(subm.studentName || "Thí sinh ẩn danh").replace(/'/g, "\'")}', '${escapeHTML(subm.studentMajor || "").replace(/'/g, "\'")}')"
+                                                        class="text-left font-extrabold text-blue-700 hover:underline cursor-pointer">
+                                                        ${escapeHTML(subm.studentName || "Thí sinh ẩn danh")}
+                                                    </button>
+                                                </td>
                                                 <td class="py-2.5 px-3 text-center">
                                                     <span class="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-bold text-[11px]">Thi thử</span>
                                                 </td>
@@ -7268,18 +7462,27 @@
                                 <button onclick="loadAdminVisitorsList(true)" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Làm mới</button>
                             </div>
                             <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
-                                ${state.adminVisitorsList.map((v, idx) => `
-                                    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                ${state.adminVisitorsList.map((v, idx) => {
+                                    const devArg = escapeHTML(v.deviceId || "").replace(/'/g, "\'");
+                                    const nameArg = escapeHTML(v.name || "Thí sinh ẩn danh").replace(/'/g, "\'");
+                                    const majorArg = escapeHTML(v.major || "").replace(/'/g, "\'");
+                                    return `
+                                    <button type="button" onclick="openAdminAccountInspector('${devArg}', '${nameArg}', '${majorArg}')"
+                                        class="w-full text-left px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-blue-50/70 transition cursor-pointer">
                                         <div class="flex items-center gap-2 min-w-0">
                                             <span class="w-6 h-6 rounded-full ${v.name === 'Thí sinh ẩn danh' ? 'bg-slate-200 text-slate-700' : 'bg-blue-100 text-blue-800'} font-extrabold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
                                             <div class="min-w-0">
-                                                <div class="font-extrabold text-slate-900 truncate">${escapeHTML(v.name || 'Thí sinh ẩn danh')}</div>
+                                                <div class="font-extrabold text-blue-700 hover:underline truncate">${escapeHTML(v.name || 'Thí sinh ẩn danh')}</div>
                                                 <div class="text-[11px] text-slate-500 truncate">${v.major ? escapeHTML(v.major) + ' • ' : ''}<span class="font-mono">${escapeHTML(v.deviceId || '')}</span></div>
                                             </div>
                                         </div>
-                                        <span class="text-[11px] text-slate-400 shrink-0">${escapeHTML(v.timeText || '')}</span>
-                                    </div>
-                                `).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? 'Chưa có dữ liệu tên người truy cập mới.' : 'Đang tải danh sách...'}</p>`}
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-[11px] text-slate-400">${escapeHTML(v.timeText || '')}</span>
+                                            <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">Xem bài</span>
+                                        </div>
+                                    </button>
+                                    `;
+                                }).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? 'Chưa có dữ liệu tên người truy cập mới.' : 'Đang tải danh sách...'}</p>`}
                             </div>
                         </div>
                     ` : ''}
@@ -8746,6 +8949,8 @@
             toggleAdminVisitorList,
             refreshAdminInspectorData,
             exportChapterSubmissionsCSV,
+            openAdminAccountInspector,
+            renderAdminAccountInspectorModal,
             openAdminSubmissionDetail,
             closeAdminSubmissionModal,
             saveGeneralAdminSettings,
