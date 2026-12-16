@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-32";
+        const APP_BUILD_VERSION = "2026-12-15-v25-33";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -5050,6 +5050,29 @@
             return getSubjectMockIds(sub).reduce((sum, k) => sum + (Number(linkCounts[k]) || 0), 0);
         }
 
+        function deleteSelectedSubject(subjectId) {
+            const sub = (state.data.subjects || []).find(s => s.id === subjectId);
+            if (!sub) return;
+            if ((state.data.subjects || []).length <= 1) {
+                showToast("Phải giữ lại ít nhất 1 học phần trong hệ thống!", "warning");
+                return;
+            }
+            showConfirmDialog(
+                "Xóa học phần?",
+                `Bạn có chắc chắn muốn xóa học phần "${sub.name}"? Toàn bộ link tài liệu Drive, bài luyện tập và cấu hình thi thử của học phần này sẽ bị xóa khỏi hệ thống.`,
+                async () => {
+                    state.data.subjects = state.data.subjects.filter(s => s.id !== subjectId);
+                    if (state.activeSubjectId === subjectId) state.activeSubjectId = null;
+                    state.adminSelectedSubjectId = state.data.subjects[0]?.id || null;
+                    state.adminEditingChapterId = null;
+                    state.adminInspectChapterId = null;
+                    state.adminInspectMockSubjectId = null;
+                    await saveSystemBundleToCloud(`Đã xóa học phần "${sub.name}"!`);
+                    renderApp();
+                }
+            );
+        }
+
         function lockAdmin() {
             state.isAdmin = false;
             sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
@@ -6231,11 +6254,20 @@
                                     ${subOptionsHTML}
                                 </select>
                             </div>
-                            <button onclick="promptCreateNewSubject()"
-                                class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs flex items-center gap-1.5 self-start sm:self-end transition">
-                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                                <span>Thêm Học phần mới</span>
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2 self-start sm:self-end">
+                                ${sub ? `
+                                    <button type="button" onclick="deleteSelectedSubject('${sub.id}')"
+                                        class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold text-xs flex items-center gap-1.5 transition">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        <span>Xóa học phần</span>
+                                    </button>
+                                ` : ''}
+                                <button type="button" onclick="promptCreateNewSubject()"
+                                    class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs flex items-center gap-1.5 transition">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                    <span>Thêm Học phần mới</span>
+                                </button>
+                            </div>
                         </div>
 
                         ${sub ? `
@@ -8369,6 +8401,7 @@
             exportMockSubmissionsCSV,
             cleanupOldMockSubmissions,
             submitAdminQuestionSearch,
+            deleteSelectedSubject,
             clearAdminQuestionSearch,
             editSearchedLibraryQuestion,
             loadMoreChapterSubmissions,
