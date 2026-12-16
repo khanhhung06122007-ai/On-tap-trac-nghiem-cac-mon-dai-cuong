@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-41";
+        const APP_BUILD_VERSION = "2026-12-16-v25-42";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1156,6 +1156,7 @@
                         </span>
                     </div>
                     <div class="px-4 py-2.5 bg-amber-50/90 border-b border-amber-200 text-[11px] text-slate-800 space-y-1">
+                        <div class="font-extrabold text-amber-900">Thỏa mãn 2 điều kiện sau để ghi tên lên bảng xếp hạng:</div>
                         <div>Đạt <strong>10 điểm</strong> tất cả các đề theo chương (cả chế độ <strong>Kiểm tra</strong> & <strong>Luyện tập</strong>, trừ mục <em>Tổng hợp các câu đã làm sai</em>)</div>
                         <div>Đạt <strong>10 điểm</strong> Đề thi thử kết thúc học phần</div>
                     </div>
@@ -4210,18 +4211,7 @@
 
                         <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                ${res.isSavedToHistory === false ? `
-                                    <button onclick="saveCurrentResultToHistory()"
-                                        class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
-                                        <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
-                                        <span>Lưu bài làm vào lịch sử</span>
-                                    </button>
-                                ` : `
-                                    <span class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold flex items-center gap-1.5">
-                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
-                                        <span>Đã lưu vào lịch sử</span>
-                                    </span>
-                                `}
+
                                 ${wrongQuestionsList.length > 0 ? `
                                     <button onclick="retryWrongQuestions()"
                                         class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:opacity-95 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
