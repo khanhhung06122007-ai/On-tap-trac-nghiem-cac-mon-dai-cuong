@@ -669,7 +669,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-15-v25-33";
+        const APP_BUILD_VERSION = "2026-12-15-v25-37";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1008,12 +1008,31 @@
             return getActiveWrongEntries(subjectId).map(e => e.qId);
         }
 
-        function checkAndRecordHallOfFame(subjectId, examId, score10, correctCount, total, isRetry, studentName, studentMajor, completedAtText, nowTs) {
-            if (isRetry || !subjectId || !examId || String(examId).startsWith("mock-")) return;
+        function formatHofDateText(achievedAt, fallbackTimeText) {
+            const ts = Number(achievedAt) || 0;
+            if (ts > 0) {
+                const d = new Date(ts);
+                const dd = String(d.getDate()).padStart(2, "0");
+                const mm = String(d.getMonth() + 1).padStart(2, "0");
+                const yyyy = d.getFullYear();
+                return `${dd}/${mm}/${yyyy}`;
+            }
+            const raw = String(fallbackTimeText || "").trim();
+            if (!raw) return "";
+            const m = raw.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+            return m ? m[1] : raw;
+        }
+
+        function checkAndRecordHallOfFame(subjectId, examId, score10, correctCount, total, isRetry, studentName, studentMajor, completedAtText, nowTs, mode = "") {
+            if (isRetry || !subjectId || !examId || String(examId).startsWith("wrong-bank-")) return;
             if (!(score10 >= 10 && correctCount === total && total > 0)) return;
 
             const pMap = loadPerfectChaptersMap();
             if (!pMap[subjectId] || typeof pMap[subjectId] !== "object") pMap[subjectId] = {};
+            const isMock = mode === "mock" || String(examId).startsWith("mock-");
+            if (isMock) {
+                pMap[subjectId]["__mock__"] = true;
+            }
             pMap[subjectId][examId] = true;
             try {
                 localStorage.setItem(LOCAL_KEYS.PERFECT_CHAPTERS, JSON.stringify(pMap));
@@ -1023,20 +1042,29 @@
             const chaps = sub?.chapters || [];
             if (chaps.length === 0) return;
 
-            const allTen = chaps.every(c => Boolean(pMap[subjectId][c.id]));
-            if (!allTen) return;
+            const allChaptersTen = chaps.every(c => Boolean(pMap[subjectId][c.id]));
+            const mockTen = Boolean(
+                pMap[subjectId]["__mock__"] ||
+                (sub.mockExam?.id && pMap[subjectId][sub.mockExam.id]) ||
+                pMap[subjectId]["mock-" + subjectId]
+            );
+            if (!allChaptersTen || !mockTen) return;
 
             const devId = getOrCreateDeviceId();
+            const prof = getStudentProfile();
             const entryKey = `${devId}__${subjectId}`;
+            const existing = state.globalHallOfFame.find(x => x.key === entryKey || (x.deviceId === devId && x.subjectId === subjectId));
             const entry = {
                 key: entryKey,
-                name: studentName || "Học viên",
-                major: studentMajor || "",
+                name: (prof && prof.name && prof.name !== "Thí sinh ẩn danh") ? prof.name.trim() : (studentName || "Học viên"),
+                major: (prof && prof.major) ? prof.major.trim() : (studentMajor || ""),
+                avatarIdx: (prof && typeof prof.avatarIdx === "number") ? prof.avatarIdx : (existing?.avatarIdx ?? 0),
                 subjectId,
                 subjectName: sub.name || "",
                 deviceId: devId,
-                achievedAt: nowTs,
-                timeText: completedAtText
+                achievedAt: existing?.achievedAt || nowTs,
+                timeText: existing?.timeText || completedAtText,
+                includesMock: true
             };
 
             const exIdx = state.globalHallOfFame.findIndex(x => x.key === entryKey || (x.deviceId === devId && x.subjectId === subjectId));
@@ -1051,7 +1079,109 @@
                 }, { merge: true }).catch(() => {});
             }
 
-            showToast(`Chúc mừng! Bạn đã đạt điểm 10 ở tất cả các đề môn ${sub.name} và được ghi tên lên Bảng Vinh Danh!`);
+            if (!existing) {
+                showToast(`Bạn đã đạt 10/10 tất cả đề (gồm cả Thi thử) môn ${sub.name} và được ghi tên lên Bảng xếp hạng!`);
+            }
+        }
+
+        function syncProfileChangeToHallOfFame(name, major, avatarIdx) {
+            const devId = getOrCreateDeviceId();
+            const myEntries = (state.globalHallOfFame || []).filter(x => x.deviceId === devId);
+            if (myEntries.length === 0) return;
+            const patchEntries = {};
+            myEntries.forEach(item => {
+                item.name = name;
+                item.major = major;
+                if (typeof avatarIdx === "number") item.avatarIdx = avatarIdx;
+                const k = item.key || `${devId}__${item.subjectId}`;
+                patchEntries[k] = item;
+            });
+            if (db && Object.keys(patchEntries).length > 0) {
+                setDoc(doc(db, "lt560_stats", "hof_global"), {
+                    isGlobalHallOfFame: true,
+                    entries: patchEntries
+                }, { merge: true }).catch(() => {});
+            }
+        }
+
+        function renderSubjectHallOfFameCard(sub) {
+            if (!sub) return "";
+            const myDevId = getOrCreateDeviceId();
+            const prof = getStudentProfile();
+            const hasValidProf = isValidStudentProfile(prof);
+
+            const rawList = (state.globalHallOfFame || [])
+                .filter(item => item && item.subjectId === sub.id && item.includesMock === true)
+                .map(item => {
+                    if (item.deviceId === myDevId && hasValidProf) {
+                        return { ...item, name: prof.name.trim(), major: (prof.major || "").trim() };
+                    }
+                    return item;
+                });
+
+            // Xếp sớm nhất = 1, sau đó đảo ngược để người mới đạt xếp lên trên cùng
+            const rankedAsc = [...rawList]
+                .sort((a, b) => (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0))
+                .map((item, idx) => ({ ...item, rank: idx + 1 }));
+            const displayDesc = rankedAsc.reverse();
+
+            const rowsHTML = displayDesc.map(item => {
+                const dateStr = formatHofDateText(item.achievedAt, item.timeText);
+                const isMe = item.deviceId === myDevId;
+                return `
+                    <tr class="border-b border-slate-100 ${isMe ? 'bg-amber-50/60' : 'hover:bg-slate-50/80'} transition">
+                        <td class="py-2 px-3 text-center font-black text-slate-700 whitespace-nowrap">
+                            <span class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded-md ${item.rank === 1 ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-700 border border-slate-200'} text-[11px]">
+                                ${item.rank}
+                            </span>
+                        </td>
+                        <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHTML(item.name || "Học viên")}</td>
+                        <td class="py-2 px-3 text-slate-700 font-semibold">${escapeHTML(item.major || "—")}</td>
+                        <td class="py-2 px-3 text-right text-slate-500 font-semibold whitespace-nowrap">${escapeHTML(dateStr || "—")}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            return `
+                <div id="subject-hof-board" class="bg-gradient-to-b from-amber-50/40 via-white to-blue-50/40 rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden">
+                    <div class="px-4 py-3 bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-white/20 text-amber-200 flex items-center justify-center shrink-0">
+                                <i data-lucide="trophy" class="w-4 h-4"></i>
+                            </div>
+                            <h4 class="font-extrabold text-xs sm:text-sm text-white">Bảng xếp hạng</h4>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-white/20 border border-white/30 text-[11px] font-extrabold text-white">
+                            ${displayDesc.length} bạn
+                        </span>
+                    </div>
+                    <div class="px-4 py-2.5 bg-amber-50/90 border-b border-amber-200 text-[11px] text-slate-800 space-y-1">
+                        <div>Đạt <strong>10 điểm</strong> tất cả các đề theo chương (cả chế độ <strong>Kiểm tra</strong> & <strong>Luyện tập</strong>, trừ mục <em>Tổng hợp các câu đã làm sai</em>)</div>
+                        <div>Đạt <strong>10 điểm</strong> Đề thi thử kết thúc học phần</div>
+                    </div>
+                    <div class="max-h-[410px] overflow-y-auto bg-white/80">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="sticky top-0 bg-blue-50 border-b border-blue-200 text-[11px] font-extrabold uppercase text-blue-900 z-10">
+                                <tr>
+                                    <th class="py-2 px-3 text-center w-14">STT</th>
+                                    <th class="py-2 px-3">Họ và tên</th>
+                                    <th class="py-2 px-3">Ngành học</th>
+                                    <th class="py-2 px-3 text-right">Thời gian</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${rowsHTML || `
+                                    <tr>
+                                        <td colspan="4" class="px-4 py-6 text-center text-xs text-slate-500">
+                                            Chưa có bạn nào đạt đủ mốc 10 điểm tất cả các đề (gồm cả Đề thi thử). Hãy là người đầu tiên ghi tên lên bảng xếp hạng!
+                                        </td>
+                                    </tr>
+                                `}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
         }
 
         async function loadGlobalHallOfFame(force = false) {
@@ -1269,13 +1399,14 @@
             }
             const avatarIdx = typeof state.selectedAvatarIdx === "number" ? state.selectedAvatarIdx : 0;
             localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major, avatarIdx }));
+            syncProfileChangeToHallOfFame(name, major, avatarIdx);
             recordUniqueVisitorToCloud(name, major);
             const modal = document.getElementById("welcome-profile-modal");
             modal.classList.add("hidden");
             modal.classList.remove("flex");
             showToast("Đã lưu thông tin của bạn!");
             syncHeaderState();
-            if (state.view === "history") renderApp();
+            if (state.view === "history" || state.view === "subject") renderApp();
         }
 
         async function bootSystem() {
@@ -1449,7 +1580,8 @@
                         .replace(/THI THỬ TỔNG HỢP/gi, "ĐỀ THI THỬ KẾT THÚC HỌC PHẦN")
                         .replace(/ĐỀ THI KẾT THÚC HỌC PHẦN/gi, "ĐỀ THI THỬ KẾT THÚC HỌC PHẦN");
                 }
-                return { ...s, code: updatedCode, description: updatedDesc, updateNotice: typeof s.updateNotice === "string" ? s.updateNotice : "", mockExam: updatedMock };
+                return { ...s, code: updatedCode, description: updatedDesc, updateNotice: typeof s.updateNotice === "string" ? s.updateNotice : "",
+                    updateNoticeLink: typeof s.updateNoticeLink === "string" ? s.updateNoticeLink : "", mockExam: updatedMock };
             });
             return {
                 updatedAt: raw.updatedAt || Date.now(),
@@ -1951,6 +2083,9 @@
         // 7. CHI TIẾT HỌC PHẦN (THI THỬ TỰ ĐỘNG KHÔNG CẦN NÚT XÁO TRỘN + 3 THẺ LỚN)
         // ===================================================================
         function openSubject(subjectId, tab = null) {
+            if (db && !state.globalHallOfFameLoaded) {
+                loadGlobalHallOfFame();
+            }
             pushNavHistory();
             state.activeSubjectId = subjectId;
             state.activeSubjectTab = tab;
@@ -2190,15 +2325,40 @@
                                     <span>Thu gọn</span>
                                 </button>
                             </div>
-                            ${(sub.updateNotice || "").trim() ? `
-                                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs">
-                                    <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm mb-1.5">
-                                        <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                                        <span>Cập nhật đáp án và hướng dẫn giải</span>
+                            ${((sub.updateNotice || "").trim() || (sub.updateNoticeLink || "").trim()) ? (() => {
+                                const rawLink = (sub.updateNoticeLink || "").trim();
+                                const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
+                                return `
+                                    <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
+                                                <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                                                <span>Cập nhật đáp án và hướng dẫn giải</span>
+                                            </div>
+                                            ${safeLink ? `
+                                                <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-2xs shrink-0 transition">
+                                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                                    <span>Xem chi tiết</span>
+                                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                                </a>
+                                            ` : ''}
+                                        </div>
+                                        ${(sub.updateNotice || "").trim() ? `
+                                            <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(sub.updateNotice)}</div>
+                                        ` : ''}
+                                        ${safeLink ? `
+                                            <div class="pt-0.5">
+                                                <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
+                                                    class="inline-flex items-center gap-1 text-xs font-extrabold text-blue-700 hover:text-blue-900 hover:underline">
+                                                    <span>Xem chi tiết file tổng hợp nội dung chỉnh sửa</span>
+                                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                                                </a>
+                                            </div>
+                                        ` : ''}
                                     </div>
-                                    <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(sub.updateNotice)}</div>
-                                </div>
-                            ` : ''}
+                                `;
+                            })() : ''}
                             ${(() => {
                                 const wrongEntries = getActiveWrongEntries(sub.id);
                                 const wrongCnt = wrongEntries.length;
@@ -2266,6 +2426,8 @@
                                 <span>Vào thi thử ngay</span>
                             </button>
                         </div>
+
+                        ${renderSubjectHallOfFameCard(sub)}
                     </div>
                 `;
             }
@@ -3762,7 +3924,7 @@
             recordQuestionAttemptResults(s.subjectId, attemptItemsForWrongBank, { examId: s.examId, examTitle: s.examTitle });
 
             const score10 = total > 0 ? Number(((correctCount / total) * 10).toFixed(2)) : 0;
-            checkAndRecordHallOfFame(s.subjectId, s.examId, score10, correctCount, total, Boolean(s.isRetryWrongOnly), studentName, studentMajor, new Date().toLocaleString('vi-VN'), Date.now());
+            checkAndRecordHallOfFame(s.subjectId, s.examId, score10, correctCount, total, Boolean(s.isRetryWrongOnly), studentName, studentMajor, new Date().toLocaleString('vi-VN'), Date.now(), s.mode);
             const previousSameExamAttempts = state.localHistory.filter(h => h.examTitle === s.examTitle).length;
             const attemptNumber = previousSameExamAttempts + 1;
             const completedAtText = new Date().toLocaleString("vi-VN");
@@ -6383,6 +6545,15 @@
                                 </div>
                                 <textarea id="subject-update-notice-input" rows="3" placeholder="Ví dụ: Đã cập nhật lại đáp án và hướng dẫn giải câu 12, câu 25 Chương 1..."
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">${escapeHTML(sub.updateNotice || "")}</textarea>
+                                <div class="space-y-1">
+                                    <label for="subject-update-notice-link-input" class="block text-[11px] font-bold text-slate-600">
+                                        Đường dẫn file tổng hợp nội dung chỉnh sửa (tùy chọn — hiển thị nút "Xem chi tiết"):
+                                    </label>
+                                    <input type="url" id="subject-update-notice-link-input"
+                                        value="${escapeHTML(sub.updateNoticeLink || "")}"
+                                        placeholder="https://drive.google.com/... hoặc link file Google Docs / PDF"
+                                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-700">
+                                </div>
                                 <div class="flex items-center justify-end gap-2">
                                     <button type="button" onclick="clearSubjectUpdateNotice()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
                                         Xóa thông báo
@@ -7299,7 +7470,9 @@
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub) return;
             const input = document.getElementById("subject-update-notice-input");
+            const linkInput = document.getElementById("subject-update-notice-link-input");
             sub.updateNotice = input ? input.value.trim() : "";
+            sub.updateNoticeLink = linkInput ? linkInput.value.trim() : "";
             await saveSystemBundleToCloud("Đã lưu thông báo cập nhật cho học phần!");
             renderApp();
         }
@@ -7308,6 +7481,7 @@
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub) return;
             sub.updateNotice = "";
+            sub.updateNoticeLink = "";
             await saveSystemBundleToCloud("Đã xóa thông báo cập nhật!");
             renderApp();
         }
