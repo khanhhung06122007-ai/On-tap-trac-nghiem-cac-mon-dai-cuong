@@ -440,7 +440,7 @@
             collection, getDocs, increment, query, limit, where, orderBy
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import {
-            getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+            getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, setPersistence, inMemoryPersistence
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
         function deepCloneSafe(obj) {
@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-52";
+        const APP_BUILD_VERSION = "2026-12-18-v25-53";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1447,11 +1447,9 @@
                 fbApp = initializeApp(MY_FIREBASE_CONFIG);
                 db = getFirestore(fbApp);
                 auth = getAuth(fbApp);
+                setPersistence(auth, inMemoryPersistence).catch(() => {});
                 onAuthStateChanged(auth, user => {
-                    if (user) {
-                        state.isAdmin = true;
-                        state.adminUserEmail = user.email || "";
-                    } else {
+                    if (!user) {
                         state.isAdmin = false;
                         state.adminUserEmail = "";
                     }
@@ -5140,6 +5138,7 @@
                 return;
             }
             try {
+                try { await setPersistence(auth, inMemoryPersistence); } catch (e) {}
                 const res = await signInWithPopup(auth, googleProvider);
                 const user = res.user;
                 // Kiểm tra quyền ghi thực tế bằng cách đọc meta; mọi lệnh sửa đều do Firestore Rules khóa chặt ở máy chủ
@@ -8359,7 +8358,9 @@
             const targetView = !prev ? "home" : prev.view;
             if (state.isAdmin && targetView !== "admin") {
                 state.isAdmin = false;
+                state.adminUserEmail = "";
                 sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+                try { if (auth && auth.currentUser) signOut(auth).catch(() => {}); } catch (e) {}
             }
             if (!prev) {
                 state.view = "home";
@@ -8380,7 +8381,9 @@
             }
             if (state.isAdmin && view !== "admin") {
                 state.isAdmin = false;
+                state.adminUserEmail = "";
                 sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+                try { if (auth && auth.currentUser) signOut(auth).catch(() => {}); } catch (e) {}
             }
             if (state.view === "exam" && state.session && view !== "exam") {
                 confirmExitSession();
