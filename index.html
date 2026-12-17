@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-53";
+        const APP_BUILD_VERSION = "2026-12-18-v25-54";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -720,11 +720,21 @@
             }
         }
 
+        function isExtraPracticeChapter(chap) {
+            if (!chap) return false;
+            const norm = String(chap.title || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d");
+            return norm.includes("on tap rieng") || norm.includes("cau hoi tinh toan");
+        }
+
         function getSubjectStudyProgress(sub) {
             const prog = loadStudyProgress();
             const subMap = (sub && prog[sub.id]) ? prog[sub.id] : {};
             const allUniqueIds = new Set();
-            const chapters = (sub?.chapters || []).map((chap, idx) => {
+            const chapters = (sub?.chapters || []).filter(c => !isExtraPracticeChapter(c)).map((chap, idx) => {
                 const validIds = (chap.questionIds || []).filter(qid => Boolean(state.data.questions[qid]));
                 let done = 0;
                 validIds.forEach(qid => {
@@ -1045,7 +1055,7 @@
             } catch (e) {}
 
             const sub = (state.data.subjects || []).find(s => s.id === subjectId);
-            const chaps = sub?.chapters || [];
+            const chaps = (sub?.chapters || []).filter(c => !isExtraPracticeChapter(c));
             if (chaps.length === 0) return;
 
             const allChaptersTen = chaps.every(c => Boolean(pMap[subjectId][c.id]));
@@ -2260,7 +2270,7 @@
             const totalMockQuestions = (mock.matrix || []).reduce((sum, item) => sum + (Number(item.count) || 0), 0);
             const docsCount = (sub.docsFiles || []).length;
             const ansCount = (sub.answerFiles || []).length;
-            const chapCount = (sub.chapters || []).length;
+            const chapCount = (sub.chapters || []).filter(c => !isExtraPracticeChapter(c)).length;
 
             let tabBodyHTML = "";
 
@@ -2283,7 +2293,9 @@
                     "selectAnswerFolder"
                 );
             } else if (state.activeSubjectTab === "practice") {
-                const chaptersHTML = (sub.chapters || []).map((chap, idx) => {
+                const regularChapters = (sub.chapters || []).filter(c => !isExtraPracticeChapter(c));
+                const extraChapters = (sub.chapters || []).filter(c => isExtraPracticeChapter(c));
+                const chaptersHTML = regularChapters.map((chap, idx) => {
                     const validCount = (chap.questionIds || []).filter(qid => Boolean(state.data.questions[qid])).length;
                     const rangeLabel = chap.rangeText ? chap.rangeText : `${validCount} câu hỏi`;
                     const isBlueRow = idx % 2 === 0;
@@ -2304,6 +2316,32 @@
 
                             <button onclick="openChapterModal('${sub.id}', '${chap.id}')"
                                 class="px-4 py-2.5 rounded-xl ${isBlueRow ? 'bg-blue-700 hover:bg-blue-800' : 'bg-red-600 hover:bg-red-700'} text-white font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                                <span>Vào luyện tập / kiểm tra</span>
+                            </button>
+                        </div>
+                    `;
+                }).join("") + extraChapters.map(chap => {
+                    const validCount = (chap.questionIds || []).filter(qid => Boolean(state.data.questions[qid])).length;
+                    const rangeLabel = chap.rangeText ? chap.rangeText : `${validCount} câu hỏi`;
+                    return `
+                        <div class="bg-gradient-to-r from-indigo-50/80 via-white to-blue-50/60 rounded-2xl border-2 border-indigo-200 hover:border-indigo-400 p-4 sm:p-5 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white inline-flex items-center gap-1">
+                                        <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                                        <span>Ôn tập riêng</span>
+                                    </span>
+                                </div>
+                                <h4 class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHTML(chap.title)}</h4>
+                                <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500">
+                                    <span class="flex items-center gap-1 text-amber-700 font-bold"><i data-lucide="help-circle" class="w-3.5 h-3.5 text-indigo-600"></i> ${escapeHTML(rangeLabel)}</span>
+                                    <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-red-600"></i> ${chap.duration || 15} phút</span>
+                                </div>
+                            </div>
+
+                            <button onclick="openChapterModal('${sub.id}', '${chap.id}')"
+                                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition">
                                 <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
                                 <span>Vào luyện tập / kiểm tra</span>
                             </button>
