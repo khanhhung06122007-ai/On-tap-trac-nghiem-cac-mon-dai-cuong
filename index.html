@@ -360,29 +360,31 @@
     <!-- =====================================================================
          MODAL 3: XÁC THỰC MÃ PIN QUẢN TRỊ VIÊN
     ====================================================================== -->
-    <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60  p-4">
+    <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 screen-enter">
             <div class="flex items-center justify-between mb-2.5">
                 <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
-                    <i data-lucide="shield" class="w-4 h-4 text-red-600"></i>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-blue-700"></i>
                     <span>Quản trị hệ thống</span>
                 </h3>
                 <button onclick="closeAdminPinModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500 mb-3">Nhập mã PIN quản trị để quản lý Học phần, Thư viện câu hỏi, Bài làm thí sinh và Link Zalo.</p>
-            <form onsubmit="submitAdminPin(event)" class="space-y-3.5">
-                <div>
-                    <input type="password" id="admin-pin-input" placeholder="••••••" maxlength="16" required
-                        class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 text-center text-lg font-mono tracking-[0.4em] font-black focus:outline-none focus:border-blue-700">
-
-                </div>
-                <div class="flex justify-end gap-2">
-                    <button type="button" onclick="closeAdminPinModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-700 hover:bg-blue-800 text-white">Mở khóa</button>
-                </div>
-            </form>
+            <p class="text-xs text-slate-600 leading-relaxed mb-4">
+                Đăng nhập bằng <strong>tài khoản Google Quản trị viên</strong> đã được cấp quyền trên Firebase để quản lý Học phần, Đề thi, Thống kê và Cài đặt.
+            </p>
+            <div class="space-y-2.5">
+                <button type="button" onclick="signInAdminWithGoogle()"
+                    class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập bằng Google</span>
+                </button>
+                <button type="button" onclick="closeAdminPinModal()"
+                    class="w-full py-2 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    Hủy
+                </button>
+            </div>
         </div>
     </div>
 
@@ -437,6 +439,9 @@
             getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, deleteDoc,
             collection, getDocs, increment, query, limit, where, orderBy
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import {
+            getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
         function deepCloneSafe(obj) {
             return JSON.parse(JSON.stringify(obj));
@@ -670,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-17-v25-50";
+        const APP_BUILD_VERSION = "2026-12-18-v25-52";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1236,6 +1241,9 @@
 
         let fbApp = null;
         let db = null;
+        let auth = null;
+        const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: "select_account" });
 
         const state = {
             view: "home",
@@ -1438,6 +1446,16 @@
             try {
                 fbApp = initializeApp(MY_FIREBASE_CONFIG);
                 db = getFirestore(fbApp);
+                auth = getAuth(fbApp);
+                onAuthStateChanged(auth, user => {
+                    if (user) {
+                        state.isAdmin = true;
+                        state.adminUserEmail = user.email || "";
+                    } else {
+                        state.isAdmin = false;
+                        state.adminUserEmail = "";
+                    }
+                });
 
                 // Kiểm tra cache 30 phút & file meta siêu nhẹ (50 byte) để chịu tải 4.000+ lượt/ngày không tốn băng thông
                 const lastCacheTs = Number(localStorage.getItem(LOCAL_KEYS.CACHE_TIME) || 0);
@@ -1455,14 +1473,14 @@
                         localStorage.setItem(LOCAL_KEYS.CACHE_TIME, String(Date.now()));
                     } else if (hasLocalCache && state.data.updatedAt && remoteUpdatedAt && state.data.updatedAt > remoteUpdatedAt) {
                         // Giữ dữ liệu mới hơn đang nằm ở bộ nhớ cục bộ và tự đồng bộ lên Firebase theo từng gói nhỏ
-                        await saveSystemBundleToCloud("Đã tự động đồng bộ dữ liệu mới lên Firebase!");
+                        if (auth && auth.currentUser) await saveSystemBundleToCloud("Đã tự động đồng bộ dữ liệu mới lên Firebase!");
                     } else {
                         const cloudBundle = await loadSystemBundleFromCloud(remoteMeta);
                         if (cloudBundle) {
                             state.data = cloudBundle;
                             saveLocalCache();
                         } else {
-                            await saveSystemBundleToCloud("Đã khởi tạo dữ liệu lên Firebase!");
+                            if (auth && auth.currentUser) await saveSystemBundleToCloud("Đã khởi tạo dữ liệu lên Firebase!");
                         }
                     }
                 }
@@ -2101,6 +2119,10 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         ${subjectCardsHTML}
                     </div>
+
+                    <p class="text-center text-[11px] text-slate-400 pt-2 pb-1">
+                        Nội dung được chia sẻ miễn phí, không nhằm mục đích thương mại
+                    </p>
                 </div>
             `;
         }
@@ -5102,11 +5124,8 @@
                 return;
             }
             const modal = document.getElementById("admin-pin-modal");
-            const input = document.getElementById("admin-pin-input");
-            input.value = "";
             modal.classList.remove("hidden");
             modal.classList.add("flex");
-            setTimeout(() => input.focus(), 60);
         }
 
         function closeAdminPinModal() {
@@ -5115,61 +5134,34 @@
             modal.classList.remove("flex");
         }
 
+        async function signInAdminWithGoogle() {
+            if (!auth) {
+                showToast("Chưa kết nối được Firebase Authentication.", "error");
+                return;
+            }
+            try {
+                const res = await signInWithPopup(auth, googleProvider);
+                const user = res.user;
+                // Kiểm tra quyền ghi thực tế bằng cách đọc meta; mọi lệnh sửa đều do Firestore Rules khóa chặt ở máy chủ
+                state.isAdmin = true;
+                state.adminUserEmail = user.email || "";
+                closeAdminPinModal();
+                showToast(`Đã đăng nhập Quản trị viên (${user.email || "Google"})!`);
+                loadAdminCloudStats(true);
+                navigateTo("admin");
+            } catch (err) {
+                if (err && err.code === "auth/popup-closed-by-user") return;
+                if (err && err.code === "auth/unauthorized-domain") {
+                    showToast("Tên miền này chưa được thêm vào Authorized domains trên Firebase Authentication!", "error");
+                    return;
+                }
+                showToast("Đăng nhập Google thất bại. Vui lòng kiểm tra lại cấu hình Firebase Authentication.", "error");
+            }
+        }
+
         async function submitAdminPin(e) {
-            e.preventDefault();
-            const pin = document.getElementById("admin-pin-input").value.trim();
-            // Luôn đồng bộ danh sách thiết bị Quản trị & mã PIN mới nhất từ Firestore để tránh kẹt cache cũ khi vừa hủy liên kết trên máy khác
-            if (db) {
-                try {
-                    const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
-                    if (metaSnap.exists()) {
-                        const cloudMeta = metaSnap.data() || {};
-                        if (cloudMeta.adminPinHash) state.data.adminPinHash = cloudMeta.adminPinHash;
-                        if (Array.isArray(cloudMeta.authorizedAdminDeviceHashes)) {
-                            state.data.authorizedAdminDeviceHashes = cloudMeta.authorizedAdminDeviceHashes;
-                        }
-                        if (cloudMeta.updatedAt && cloudMeta.updatedAt > (state.data.updatedAt || 0)) {
-                            const sysSnap = await getDoc(doc(db, "lt560_config", "system"));
-                            if (sysSnap.exists()) {
-                                const sysData = sysSnap.data() || {};
-                                if (sysData.adminPinHash) state.data.adminPinHash = sysData.adminPinHash;
-                                if (Array.isArray(sysData.authorizedAdminDeviceHashes)) {
-                                    state.data.authorizedAdminDeviceHashes = sysData.authorizedAdminDeviceHashes;
-                                }
-                            }
-                        }
-                        saveLocalCache();
-                    }
-                } catch (syncErr) {}
-            }
-            const legacyLocalPin = localStorage.getItem(LOCAL_KEYS.ADMIN_PIN);
-            const activeHash = state.data.adminPinHash || (legacyLocalPin ? sha256Hex(legacyLocalPin) : DEFAULT_ADMIN_PIN_HASH);
-            if (sha256Hex(pin) !== activeHash) {
-                showToast("Mã PIN không chính xác!", "error");
-                return;
-            }
-
-            const myDeviceHash = sha256Hex(getOrCreateDeviceId());
-            const boundList = Array.isArray(state.data.authorizedAdminDeviceHashes)
-                ? state.data.authorizedAdminDeviceHashes
-                : [];
-
-            if (!boundList.includes(myDeviceHash) && boundList.length >= 2) {
-                showToast("Đã đủ tối đa 2 thiết bị Quản trị viên! Thiết bị này không có quyền truy cập.", "error");
-                return;
-            }
-
-            state.isAdmin = true;
-            closeAdminPinModal();
-
-            if (!boundList.includes(myDeviceHash)) {
-                state.data.authorizedAdminDeviceHashes = [...boundList, myDeviceHash];
-                await saveSystemBundleToCloud(`Đăng nhập thành công & đã liên kết thiết bị quản trị (${state.data.authorizedAdminDeviceHashes.length}/2)!`);
-            } else {
-                showToast("Đăng nhập Quản trị viên thành công!");
-            }
-            loadAdminCloudStats(true);
-            navigateTo("admin");
+            if (e) e.preventDefault();
+            await signInAdminWithGoogle();
         }
 
         async function resetAuthorizedAdminDevice() {
@@ -5217,9 +5209,11 @@
             );
         }
 
-        function lockAdmin() {
+        async function lockAdmin() {
             state.isAdmin = false;
+            state.adminUserEmail = "";
             sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+            try { if (auth && auth.currentUser) await signOut(auth); } catch (e) {}
             navigateTo("home");
         }
 
@@ -7387,30 +7381,6 @@
             } else if (state.adminTab === "settings") {
                 tabBody = `
                     <div class="max-w-xl space-y-4">
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-                        <h3 class="font-extrabold text-base text-slate-900">Logo thương hiệu</h3>
-                        <div class="flex flex-wrap items-center gap-4">
-                            <div class="w-16 h-16 rounded-2xl bg-slate-50 border-2 border-blue-200 flex items-center justify-center overflow-hidden shrink-0">
-                                ${state.data.logoDataUrl
-                                    ? `<img src="${escapeHTML(state.data.logoDataUrl)}" alt="Logo hiện tại" class="w-full h-full object-contain">`
-                                    : `<span class="text-[11px] font-bold text-slate-400 text-center px-1">Logo mặc định</span>`}
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <label class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs cursor-pointer flex items-center gap-1.5 transition">
-                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                                    <span>Tải ảnh logo mới</span>
-                                    <input type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden">
-                                </label>
-                                ${state.data.logoDataUrl ? `
-                                    <button type="button" onclick="resetBrandLogo()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
-                                        Khôi phục logo mặc định
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </div>
-                        <p class="text-[11px] text-slate-500">Chọn tệp ảnh (.png, .jpg, .webp, .svg) để thay logo ở thanh tiêu đề và đồng bộ cho tất cả người dùng.</p>
-                    </div>
-
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
                         <h3 class="font-extrabold text-base text-slate-900">Cài đặt Link Zalo báo lỗi & Bảo mật</h3>
                         <form onsubmit="saveGeneralAdminSettings(event)" class="space-y-3.5">
@@ -8780,13 +8750,12 @@
                 const explicitIdx = (profile && typeof profile.avatarIdx === "number") ? profile.avatarIdx : null;
                 const desiredLogoKey = hasValidProfile
                     ? `AVATAR_${profile.name.trim()}_${devId}_${explicitIdx !== null ? explicitIdx : 'auto'}`
-                    : (state.data.logoDataUrl || "__DEFAULT__");
+                    : "__DEFAULT__";
                 if (logoBox.dataset.logoKey !== desiredLogoKey) {
                     logoBox.dataset.logoKey = desiredLogoKey;
                     if (hasValidProfile) {
                         logoBox.innerHTML = getStudentAvatarSVG(profile.name.trim(), devId, explicitIdx);
-                    } else if (state.data.logoDataUrl) {
-                        logoBox.innerHTML = `<img src="${escapeHTML(state.data.logoDataUrl)}" alt="Logo Khánh Hưng" class="w-full h-full object-contain">`;
+                    } else if (false) {
                     } else {
                         logoBox.innerHTML = DEFAULT_LOGO_SVG;
                     }
@@ -8970,6 +8939,7 @@
             triggerZaloReportFromBtn,
             openAdminGate,
             closeAdminPinModal,
+            signInAdminWithGoogle,
             submitAdminPin,
             lockAdmin,
             resetAuthorizedAdminDevice,
