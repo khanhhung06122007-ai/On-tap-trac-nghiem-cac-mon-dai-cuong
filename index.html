@@ -176,7 +176,7 @@
                 </div>
             </div>
             <button type="button" id="mobile-submit-btn" onclick="confirmSubmitBeforeFinish()"
-                class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-xs shrink-0 transition">
+                class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs shrink-0 transition">
                 NỘP BÀI
             </button>
         </div>
@@ -670,7 +670,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-17-v25-48";
+        const APP_BUILD_VERSION = "2026-12-17-v25-49";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2459,7 +2459,10 @@
                             <span class="px-2.5 py-1 rounded-lg text-xs font-black bg-gradient-to-r ${theme.gradient} text-white shadow-2xs">${escapeHTML(sub.code || "HP")}</span>
                             <h1 class="text-base sm:text-xl font-black text-slate-900">${escapeHTML(sub.name)}</h1>
                         </div>
-
+                        <button onclick="navigateTo('home')" class="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            <span>Quay lại danh sách học phần</span>
+                        </button>
                     </div>
 
                     <!-- 3 THẺ CHỨC NĂNG LỚN -->
@@ -3076,7 +3079,11 @@
 
                     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                         ${rightInfoHTML}
-
+                        <button type="button" onclick="confirmReturnToSubject()"
+                            class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center gap-1 transition">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            <span>Quay lại giao diện</span>
+                        </button>
                         <button type="button" onclick="confirmExitSession()"
                             class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-xs font-bold flex items-center gap-1 transition">
                             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -3269,7 +3276,7 @@
                     Đã qua: ${solvedCount}/${total}
                 </span>
                 <button type="button" onclick="confirmSubmitBeforeFinish()"
-                    class="hidden lg:flex px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center gap-1 shadow-xs transition">
+                    class="flex px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center gap-1 shadow-xs transition">
                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                     <span>Nộp bài</span>
                 </button>
@@ -3486,6 +3493,11 @@
                 <div class="flex flex-col lg:flex-row gap-3.5 items-stretch screen-enter">
                     <div class="flex-1 min-w-0 w-full space-y-3">
                         ${buildExamTopActionBarHTML(s, "Chế độ Kiểm tra tính giờ", `
+                            <button type="button" onclick="confirmSubmitBeforeFinish()"
+                                class="flex px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold items-center gap-1 shadow-xs transition">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                <span>Nộp bài</span>
+                            </button>
                             <button type="button" onclick="toggleExamLayoutMode()"
                                 class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1 transition">
                                 <i data-lucide="square" class="w-3.5 h-3.5"></i>
@@ -5108,6 +5120,30 @@
         async function submitAdminPin(e) {
             e.preventDefault();
             const pin = document.getElementById("admin-pin-input").value.trim();
+            // Luôn đồng bộ danh sách thiết bị Quản trị & mã PIN mới nhất từ Firestore để tránh kẹt cache cũ khi vừa hủy liên kết trên máy khác
+            if (db) {
+                try {
+                    const metaSnap = await getDoc(doc(db, "lt560_config", "meta"));
+                    if (metaSnap.exists()) {
+                        const cloudMeta = metaSnap.data() || {};
+                        if (cloudMeta.adminPinHash) state.data.adminPinHash = cloudMeta.adminPinHash;
+                        if (Array.isArray(cloudMeta.authorizedAdminDeviceHashes)) {
+                            state.data.authorizedAdminDeviceHashes = cloudMeta.authorizedAdminDeviceHashes;
+                        }
+                        if (cloudMeta.updatedAt && cloudMeta.updatedAt > (state.data.updatedAt || 0)) {
+                            const sysSnap = await getDoc(doc(db, "lt560_config", "system"));
+                            if (sysSnap.exists()) {
+                                const sysData = sysSnap.data() || {};
+                                if (sysData.adminPinHash) state.data.adminPinHash = sysData.adminPinHash;
+                                if (Array.isArray(sysData.authorizedAdminDeviceHashes)) {
+                                    state.data.authorizedAdminDeviceHashes = sysData.authorizedAdminDeviceHashes;
+                                }
+                            }
+                        }
+                        saveLocalCache();
+                    }
+                } catch (syncErr) {}
+            }
             const legacyLocalPin = localStorage.getItem(LOCAL_KEYS.ADMIN_PIN);
             const activeHash = state.data.adminPinHash || (legacyLocalPin ? sha256Hex(legacyLocalPin) : DEFAULT_ADMIN_PIN_HASH);
             if (sha256Hex(pin) !== activeHash) {
