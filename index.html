@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-54";
+        const APP_BUILD_VERSION = "2026-12-18-v25-55";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1212,6 +1212,139 @@
             renderApp();
         }
 
+        function sortMockLeaderboardEntries(list) {
+            return (Array.isArray(list) ? [...list] : []).sort((a, b) => {
+                const sd = (Number(b.score10) || 0) - (Number(a.score10) || 0);
+                if (sd !== 0) return sd;
+                const td = (Number(a.elapsedSeconds) || 0) - (Number(b.elapsedSeconds) || 0);
+                if (td !== 0) return td;
+                return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
+            });
+        }
+
+        async function recordAndLoadMockLeaderboard(subjectId, newEntry) {
+            if (!subjectId || !newEntry) return;
+            state.mockLeaderboards[subjectId] = {
+                loading: true,
+                entries: (state.mockLeaderboards[subjectId]?.entries) || []
+            };
+            if (!db) {
+                state.mockLeaderboards[subjectId] = { loading: false, entries: [newEntry] };
+                return;
+            }
+            const docRef = doc(db, "lt560_stats", "mock_lb_" + subjectId);
+            try {
+                const snap = await getDoc(docRef);
+                let entries = [];
+                if (snap.exists()) {
+                    const raw = snap.data() || {};
+                    if (Array.isArray(raw.entries)) entries = raw.entries;
+                }
+                const prevSorted = sortMockLeaderboardEntries(entries).slice(0, 10);
+                const prevJson = JSON.stringify(prevSorted.map(x => [x.deviceId, x.score10, x.elapsedSeconds, x.name]));
+
+                const devId = String(newEntry.deviceId || "").trim();
+                const exIdx = devId ? entries.findIndex(x => String(x.deviceId || "").trim() === devId) : -1;
+                if (exIdx >= 0) {
+                    const cur = entries[exIdx];
+                    const better = (Number(newEntry.score10) || 0) > (Number(cur.score10) || 0)
+                        || ((Number(newEntry.score10) || 0) === (Number(cur.score10) || 0)
+                            && (Number(newEntry.elapsedSeconds) || 0) < (Number(cur.elapsedSeconds) || 0));
+                    if (better) {
+                        entries[exIdx] = newEntry;
+                    }
+                } else {
+                    entries.push(newEntry);
+                }
+
+                const nextTop10 = sortMockLeaderboardEntries(entries).slice(0, 10);
+                const nextJson = JSON.stringify(nextTop10.map(x => [x.deviceId, x.score10, x.elapsedSeconds, x.name]));
+
+                if (nextJson !== prevJson) {
+                    await setDoc(docRef, {
+                        isMockLeaderboard: true,
+                        subjectId,
+                        updatedAt: Date.now(),
+                        entries: nextTop10
+                    }, { merge: true }).catch(() => {});
+                }
+
+                state.mockLeaderboards[subjectId] = { loading: false, entries: nextTop10 };
+                if (state.view === "result" && state.currentResult?.mode === "mock" && state.currentResult?.subjectId === subjectId) {
+                    const container = document.getElementById("mock-result-lb-slot");
+                    if (container) {
+                        container.innerHTML = renderMockLeaderboardCardHTML(state.currentResult);
+                        triggerIconsAndMath(container);
+                    }
+                }
+            } catch (e) {
+                state.mockLeaderboards[subjectId] = { loading: false, entries: [] };
+            }
+        }
+
+        function renderMockLeaderboardCardHTML(res) {
+            if (!res || res.mode !== "mock" || !res.subjectId) return "";
+            const lb = state.mockLeaderboards[res.subjectId] || { loading: true, entries: [] };
+            const myDev = getOrCreateDeviceId();
+            const entries = lb.entries || [];
+
+            const rowsHTML = entries.map((item, idx) => {
+                const isMe = String(item.deviceId || "").trim() === myDev;
+                const rankBadge = idx === 0
+                    ? '<span class="inline-flex w-6 h-6 rounded-full bg-amber-400 text-amber-950 font-black items-center justify-center text-[11px]">1</span>'
+                    : (idx === 1
+                        ? '<span class="inline-flex w-6 h-6 rounded-full bg-slate-300 text-slate-900 font-black items-center justify-center text-[11px]">2</span>'
+                        : (idx === 2
+                            ? '<span class="inline-flex w-6 h-6 rounded-full bg-orange-300 text-orange-950 font-black items-center justify-center text-[11px]">3</span>'
+                            : `<span class="font-bold text-slate-500">${idx + 1}</span>`));
+                return `
+                    <tr class="border-b border-slate-100 ${isMe ? 'bg-blue-50/90 font-semibold' : 'hover:bg-amber-50/40'}">
+                        <td class="py-2 px-3 text-center">${rankBadge}</td>
+                        <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHTML(item.name || "Thí sinh")}${isMe ? ' <span class="text-[10px] font-extrabold text-blue-700">(Bạn)</span>' : ''}</td>
+                        <td class="py-2 px-3 text-slate-600">${escapeHTML(item.major || "—")}</td>
+                        <td class="py-2 px-3 text-center font-black text-blue-700 whitespace-nowrap">${item.score10} điểm</td>
+                        <td class="py-2 px-3 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${formatSeconds(item.elapsedSeconds || 0)}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            return `
+                <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden">
+                    <div class="px-4 py-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="trophy" class="w-4 h-4 text-amber-100"></i>
+                            </div>
+                            <h3 class="font-extrabold text-xs sm:text-sm">Bảng xếp hạng Đề thi thử (Top 10)</h3>
+                        </div>
+                        <span class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
+                            Ưu tiên điểm cao nhất → nhanh nhất
+                        </span>
+                    </div>
+                    ${lb.loading && entries.length === 0 ? `
+                        <div class="p-5 text-center text-xs font-bold text-slate-500">Đang tải bảng xếp hạng Đề thi thử...</div>
+                    ` : `
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-amber-50 border-b border-amber-200 text-[11px] font-extrabold uppercase text-amber-900">
+                                    <tr>
+                                        <th class="py-2 px-3 text-center w-14">STT</th>
+                                        <th class="py-2 px-3">Họ và tên</th>
+                                        <th class="py-2 px-3">Ngành học</th>
+                                        <th class="py-2 px-3 text-center">Điểm</th>
+                                        <th class="py-2 px-3 text-right">Thời gian làm</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rowsHTML || '<tr><td colspan="5" class="py-5 text-center text-slate-400">Chưa có thành tích nào được ghi nhận.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
         async function loadGlobalHallOfFame(force = false) {
             if (!db) return;
             if (state.globalHallOfFameLoaded && !force) return;
@@ -1329,7 +1462,8 @@
             adminCloudStats: { visitors: 0, totalAttempts: 0, linkCounts: {} },
             globalHallOfFame: [],
             globalHallOfFameLoaded: false,
-            hofCollapsed: false
+            hofCollapsed: false,
+            mockLeaderboards: {}
         };
 
         function getStudentProfile() {
@@ -4005,6 +4139,16 @@
 
             const score10 = total > 0 ? Number(((correctCount / total) * 10).toFixed(2)) : 0;
             checkAndRecordHallOfFame(s.subjectId, s.examId, score10, correctCount, total, Boolean(s.isRetryWrongOnly), studentName, studentMajor, new Date().toLocaleString('vi-VN'), Date.now(), s.mode);
+            if (s.mode === "mock" && !s.isRetryWrongOnly && total > 0) {
+                recordAndLoadMockLeaderboard(s.subjectId, {
+                    deviceId: getOrCreateDeviceId(),
+                    name: studentName || "Thí sinh ẩn danh",
+                    major: studentMajor || "",
+                    score10,
+                    elapsedSeconds: Number(s.elapsedSeconds) || 0,
+                    achievedAt: Date.now()
+                });
+            }
             const previousSameExamAttempts = state.localHistory.filter(h => h.examTitle === s.examTitle).length;
             const attemptNumber = previousSameExamAttempts + 1;
             const completedAtText = new Date().toLocaleString("vi-VN");
@@ -4263,6 +4407,8 @@
 
                         </div>
                     </div>
+
+                    ${res.mode === "mock" ? `<div id="mock-result-lb-slot">${renderMockLeaderboardCardHTML(res)}</div>` : ''}
 
                     <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center gap-2">
                         <button onclick="setResultFilter('all')"
