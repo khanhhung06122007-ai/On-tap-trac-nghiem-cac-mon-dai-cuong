@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-68";
+        const APP_BUILD_VERSION = "2026-12-18-v25-69";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -3602,7 +3602,7 @@
                             <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
                         </div>
 
-                        <div class="text-[13.5px] sm:text-[14px] font-bold text-slate-900 leading-[1.42] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
+                        <div class="text-[13.5px] sm:text-[14px] font-bold text-slate-900 leading-[1.42] whitespace-pre-line">${formatRichTextHTML((q.text || "").replace(/^(\s|\r|\n)+/, "").trim()).replace(/^(?:\s|<br\s*\/?>)+/i, "")}</div>
 
                         <div class="space-y-1.5">
                             ${optionsHTML}
@@ -3861,7 +3861,7 @@
                                     Câu ${idx + 1}
                                 </span>
                             </div>
-                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
+                            <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.5] whitespace-pre-line">${formatRichTextHTML((q.text || "").replace(/^(\s|\r|\n)+/, "").trim()).replace(/^(?:\s|<br\s*\/?>)+/i, "")}</div>
                         </div>
                         <div class="space-y-2">
                             ${optsHTML}
@@ -4015,7 +4015,7 @@
             }).join("");
 
             return `
-                <div class="shrink-0 flex items-center justify-between border-b border-slate-100 pb-2">
+                <div class="shrink-0 flex items-center justify-between border-b border-slate-100 pb-1.5">
                     <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
                         Câu ${s.currentIndex + 1}
                     </span>
@@ -4024,8 +4024,8 @@
                     </span>
                 </div>
 
-                <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
-                    <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
+                <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
+                    <div class="text-[15px] sm:text-[16px] font-bold text-slate-900 leading-[1.5] whitespace-pre-line">${formatRichTextHTML((q.text || "").replace(/^(\s|\r|\n)+/, "").trim()).replace(/^(?:\s|<br\s*\/?>)+/i, "")}</div>
 
                     <div class="space-y-2 pb-1">
                         ${optionsHTML}
@@ -4052,10 +4052,7 @@
                             Câu tiếp theo →
                         </button>
                     ` : `
-                        <button type="button" onclick="confirmSubmitBeforeFinish()"
-                            class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-xs transition">
-                            Nộp bài thi
-                        </button>
+                        <span class="w-16"></span>
                     `}
                 </div>
             `;
@@ -4106,7 +4103,7 @@
                                 ` : ""}
                             `)}
 
-                            <div id="mock-question-box" class="flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs gap-3">
+                            <div id="mock-question-box" class="flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs gap-1.5">
                                 ${buildMockQuestionBoxHTML(s)}
                             </div>
                         </div>
