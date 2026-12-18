@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-60";
+        const APP_BUILD_VERSION = "2026-12-18-v25-61";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -3941,7 +3941,7 @@
                             </div>
 
                             <button type="button" onclick="confirmSubmitBeforeFinish()"
-                                class="w-full py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-xs transition">
+                                class="hidden lg:block w-full py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-xs transition">
                                 NỘP BÀI
                             </button>
                         </div>
@@ -4083,13 +4083,20 @@
                 <div class="flex flex-col lg:flex-row gap-3.5 items-start screen-enter">
                     <div class="flex-1 min-w-0 w-full">
                         <div class="sticky top-2 lg:top-3 z-20 space-y-2.5">
-                            ${buildExamTopActionBarHTML(s, s.mode === "mock" ? "Phòng thi thử" : "Chế độ Kiểm tra tính giờ", s.mode === "exam" ? `
-                                <button type="button" onclick="toggleExamLayoutMode()"
-                                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1 transition">
-                                    <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
-                                    <span>Xem cả đề</span>
+                            ${buildExamTopActionBarHTML(s, s.mode === "mock" ? "Phòng thi thử" : "Chế độ Kiểm tra tính giờ", `
+                                <button type="button" onclick="confirmSubmitBeforeFinish()"
+                                    class="flex lg:hidden px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold items-center gap-1 shadow-xs transition">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                    <span>${s.mode === "mock" ? "Nộp bài thi" : "Nộp bài"}</span>
                                 </button>
-                            ` : "")}
+                                ${s.mode === "exam" ? `
+                                    <button type="button" onclick="toggleExamLayoutMode()"
+                                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold flex items-center gap-1 transition">
+                                        <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+                                        <span>Xem cả đề</span>
+                                    </button>
+                                ` : ""}
+                            `)}
 
                             <div id="mock-question-box" class="flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs gap-3">
                                 ${buildMockQuestionBoxHTML(s)}
@@ -4139,7 +4146,7 @@
                             </div>
 
                             <button type="button" onclick="confirmSubmitBeforeFinish()"
-                                class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-xs transition">
+                                class="hidden lg:block w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-xs transition">
                                 NỘP BÀI THI
                             </button>
                         </div>
