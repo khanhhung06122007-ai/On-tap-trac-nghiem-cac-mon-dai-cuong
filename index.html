@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-55";
+        const APP_BUILD_VERSION = "2026-12-18-v25-57";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1240,7 +1240,7 @@
                     const raw = snap.data() || {};
                     if (Array.isArray(raw.entries)) entries = raw.entries;
                 }
-                const prevSorted = sortMockLeaderboardEntries(entries).slice(0, 10);
+                const prevSorted = sortMockLeaderboardEntries(entries).slice(0, 5);
                 const prevJson = JSON.stringify(prevSorted.map(x => [x.deviceId, x.score10, x.elapsedSeconds, x.name]));
 
                 const devId = String(newEntry.deviceId || "").trim();
@@ -1257,7 +1257,7 @@
                     entries.push(newEntry);
                 }
 
-                const nextTop10 = sortMockLeaderboardEntries(entries).slice(0, 10);
+                const nextTop10 = sortMockLeaderboardEntries(entries).slice(0, 5);
                 const nextJson = JSON.stringify(nextTop10.map(x => [x.deviceId, x.score10, x.elapsedSeconds, x.name]));
 
                 if (nextJson !== prevJson) {
@@ -1282,65 +1282,188 @@
             }
         }
 
+        async function loadMockLeaderboardOnly(subjectId) {
+            if (!subjectId) return;
+            if (!db) {
+                state.mockLeaderboards[subjectId] = { loading: false, entries: [] };
+                return;
+            }
+            try {
+                const snap = await getDoc(doc(db, "lt560_stats", "mock_lb_" + subjectId));
+                let entries = [];
+                if (snap.exists()) {
+                    const raw = snap.data() || {};
+                    if (Array.isArray(raw.entries)) entries = raw.entries;
+                }
+                state.mockLeaderboards[subjectId] = {
+                    loading: false,
+                    entries: sortMockLeaderboardEntries(entries).slice(0, 5)
+                };
+            } catch (e) {
+                state.mockLeaderboards[subjectId] = { loading: false, entries: [] };
+            }
+        }
+
+        async function rebuildMockLeaderboardFromHistory(subjectId) {
+            const sub = (state.data.subjects || []).find(s => s.id === subjectId);
+            if (!sub) return;
+            if (!db) {
+                showToast("Chưa kết nối được máy chủ.", "error");
+                return;
+            }
+            try {
+                const mapKey = "mock-inspect-" + sub.id;
+                const lim = Math.max((state.adminChapterLimitMap && state.adminChapterLimitMap[mapKey]) || 300, 1000);
+                await loadMockSubmissions(sub, lim);
+                const pastSubs = getMockMatchedSubmissions(sub);
+                if (pastSubs.length === 0) {
+                    showToast("Chưa có bài nộp Đề thi thử cũ nào để đồng bộ.", "warning");
+                    return;
+                }
+                // Chọn thành tích tốt nhất (điểm cao nhất -> nhanh nhất -> sớm nhất) cho từng thiết bị
+                const bestByKey = new Map();
+                pastSubs.forEach(s => {
+                    const key = String(s.deviceId || "").trim() || ("name:" + String(s.studentName || "").toLowerCase().trim());
+                    const candidate = {
+                        deviceId: String(s.deviceId || "").trim(),
+                        name: s.studentName || "Thí sinh ẩn danh",
+                        major: s.studentMajor || "",
+                        score10: Number(s.score10) || 0,
+                        elapsedSeconds: Number(s.elapsedSeconds) || 0,
+                        achievedAt: Number(s.timestamp) || 0
+                    };
+                    const cur = bestByKey.get(key);
+                    if (!cur) {
+                        bestByKey.set(key, candidate);
+                    } else {
+                        const sd = candidate.score10 - cur.score10;
+                        const better = sd > 0
+                            || (sd === 0 && (cur.elapsedSeconds <= 0 ? candidate.elapsedSeconds > 0 : (candidate.elapsedSeconds > 0 && candidate.elapsedSeconds < cur.elapsedSeconds)))
+                            || (sd === 0 && candidate.elapsedSeconds === cur.elapsedSeconds && candidate.achievedAt < cur.achievedAt);
+                        if (better) bestByKey.set(key, candidate);
+                    }
+                });
+                const ranked = sortMockLeaderboardEntries(Array.from(bestByKey.values())).slice(0, 5);
+                await setDoc(doc(db, "lt560_stats", "mock_lb_" + subjectId), {
+                    isMockLeaderboard: true,
+                    subjectId,
+                    updatedAt: Date.now(),
+                    entries: ranked
+                });
+                state.mockLeaderboards[subjectId] = { loading: false, entries: ranked };
+                showToast(`Đã đồng bộ ${ranked.length} thí sinh từ dữ liệu bài nộp cũ!`);
+                renderApp();
+            } catch (err) {
+                showToast("Không đồng bộ được bảng xếp hạng từ dữ liệu cũ.", "error");
+            }
+        }
+
+        function removeMockLeaderboardEntry(subjectId, rowIdx) {
+            if (!subjectId || !db) return;
+            const curEntries = [...((state.mockLeaderboards[subjectId]?.entries) || [])];
+            const target = curEntries[rowIdx];
+            if (!target) return;
+            showConfirmDialog(
+                "Xóa người này khỏi bảng xếp hạng?",
+                `Bạn có chắc muốn xóa "${target.name || "Thí sinh"}" (${target.score10} điểm) khỏi bảng xếp hạng Đề thi thử?`,
+                async () => {
+                    try {
+                        curEntries.splice(rowIdx, 1);
+                        await setDoc(doc(db, "lt560_stats", "mock_lb_" + subjectId), {
+                            isMockLeaderboard: true,
+                            subjectId,
+                            updatedAt: Date.now(),
+                            entries: curEntries
+                        });
+                        state.mockLeaderboards[subjectId] = { loading: false, entries: curEntries };
+                        showToast(`Đã xóa "${target.name || "Thí sinh"}" khỏi bảng xếp hạng!`);
+                        renderApp();
+                    } catch (err) {
+                        showToast("Không xóa được mục này (kiểm tra quyền Admin).", "error");
+                    }
+                }
+            );
+        }
+
+        function clearMockLeaderboard(subjectId) {
+            if (!subjectId || !db) return;
+            showConfirmDialog(
+                "Xóa toàn bộ bảng xếp hạng Đề thi thử?",
+                "Tất cả thí sinh hiện tại trên bảng xếp hạng Đề thi thử học phần này sẽ bị xóa. Bạn có chắc chắn?",
+                async () => {
+                    try {
+                        await deleteDoc(doc(db, "lt560_stats", "mock_lb_" + subjectId));
+                        state.mockLeaderboards[subjectId] = { loading: false, entries: [] };
+                        showToast("Đã xóa bảng xếp hạng Đề thi thử!");
+                        renderApp();
+                    } catch (err) {
+                        showToast("Không xóa được bảng xếp hạng (kiểm tra quyền Admin).", "error");
+                    }
+                }
+            );
+        }
+
         function renderMockLeaderboardCardHTML(res) {
             if (!res || res.mode !== "mock" || !res.subjectId) return "";
             const lb = state.mockLeaderboards[res.subjectId] || { loading: true, entries: [] };
             const myDev = getOrCreateDeviceId();
-            const entries = lb.entries || [];
+            const entries = (lb.entries || []).slice(0, 5);
 
             const rowsHTML = entries.map((item, idx) => {
                 const isMe = String(item.deviceId || "").trim() === myDev;
                 const rankBadge = idx === 0
-                    ? '<span class="inline-flex w-6 h-6 rounded-full bg-amber-400 text-amber-950 font-black items-center justify-center text-[11px]">1</span>'
+                    ? '<span class="inline-flex w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-black items-center justify-center text-[10px]">1</span>'
                     : (idx === 1
-                        ? '<span class="inline-flex w-6 h-6 rounded-full bg-slate-300 text-slate-900 font-black items-center justify-center text-[11px]">2</span>'
+                        ? '<span class="inline-flex w-5 h-5 rounded-full bg-slate-300 text-slate-900 font-black items-center justify-center text-[10px]">2</span>'
                         : (idx === 2
-                            ? '<span class="inline-flex w-6 h-6 rounded-full bg-orange-300 text-orange-950 font-black items-center justify-center text-[11px]">3</span>'
-                            : `<span class="font-bold text-slate-500">${idx + 1}</span>`));
+                            ? '<span class="inline-flex w-5 h-5 rounded-full bg-orange-300 text-orange-950 font-black items-center justify-center text-[10px]">3</span>'
+                            : `<span class="font-bold text-slate-500 text-[11px]">${idx + 1}</span>`));
+                const durText = Number(item.elapsedSeconds || 0) > 0 ? formatSeconds(item.elapsedSeconds) : "—";
                 return `
-                    <tr class="border-b border-slate-100 ${isMe ? 'bg-blue-50/90 font-semibold' : 'hover:bg-amber-50/40'}">
-                        <td class="py-2 px-3 text-center">${rankBadge}</td>
-                        <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHTML(item.name || "Thí sinh")}${isMe ? ' <span class="text-[10px] font-extrabold text-blue-700">(Bạn)</span>' : ''}</td>
-                        <td class="py-2 px-3 text-slate-600">${escapeHTML(item.major || "—")}</td>
-                        <td class="py-2 px-3 text-center font-black text-blue-700 whitespace-nowrap">${item.score10} điểm</td>
-                        <td class="py-2 px-3 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${formatSeconds(item.elapsedSeconds || 0)}</td>
+                    <tr class="border-b border-slate-100 last:border-b-0 ${isMe ? 'bg-blue-50/90' : 'hover:bg-amber-50/40'}">
+                        <td class="py-1.5 px-2.5 text-center w-12">${rankBadge}</td>
+                        <td class="py-1.5 px-2.5 font-extrabold text-slate-900 whitespace-nowrap">${escapeHTML(item.name || "Thí sinh")}${isMe ? ' <span class="text-[10px] font-extrabold text-blue-700">(Bạn)</span>' : ''}</td>
+                        <td class="py-1.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHTML(item.major || "—")}</td>
+                        <td class="py-1.5 px-2.5 text-center font-black text-blue-700 whitespace-nowrap">${item.score10}</td>
+                        <td class="py-1.5 px-2.5 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${durText}</td>
                     </tr>
                 `;
             }).join("");
 
             return `
-                <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden">
-                    <div class="px-4 py-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                                <i data-lucide="trophy" class="w-4 h-4 text-amber-100"></i>
-                            </div>
-                            <h3 class="font-extrabold text-xs sm:text-sm">Bảng xếp hạng Đề thi thử (Top 10)</h3>
+                <div class="bg-white rounded-2xl border border-amber-300 shadow-xs overflow-hidden">
+                    <div class="px-3.5 py-2 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-100 shrink-0"></i>
+                            <h3 class="font-extrabold text-xs">Bảng xếp hạng Đề thi thử</h3>
                         </div>
-                        <span class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
-                            Ưu tiên điểm cao nhất → nhanh nhất
+                        <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                            Điểm cao → nhanh nhất
                         </span>
                     </div>
                     ${lb.loading && entries.length === 0 ? `
-                        <div class="p-5 text-center text-xs font-bold text-slate-500">Đang tải bảng xếp hạng Đề thi thử...</div>
+                        <div class="py-3 text-center text-xs text-slate-500">Đang tải...</div>
                     ` : `
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs">
-                                <thead class="bg-amber-50 border-b border-amber-200 text-[11px] font-extrabold uppercase text-amber-900">
+                                <thead class="bg-amber-50/80 border-b border-amber-200 text-[10px] font-extrabold uppercase text-amber-900">
                                     <tr>
-                                        <th class="py-2 px-3 text-center w-14">STT</th>
-                                        <th class="py-2 px-3">Họ và tên</th>
-                                        <th class="py-2 px-3">Ngành học</th>
-                                        <th class="py-2 px-3 text-center">Điểm</th>
-                                        <th class="py-2 px-3 text-right">Thời gian làm</th>
+                                        <th class="py-1.5 px-2.5 text-center w-12">STT</th>
+                                        <th class="py-1.5 px-2.5">Họ và tên</th>
+                                        <th class="py-1.5 px-2.5">Ngành học</th>
+                                        <th class="py-1.5 px-2.5 text-center">Điểm</th>
+                                        <th class="py-1.5 px-2.5 text-right">Thời gian làm</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${rowsHTML || '<tr><td colspan="5" class="py-5 text-center text-slate-400">Chưa có thành tích nào được ghi nhận.</td></tr>'}
+                                    ${rowsHTML || '<tr><td colspan="5" class="py-3 text-center text-slate-400">Chưa có thành tích nào.</td></tr>'}
                                 </tbody>
                             </table>
                         </div>
                     `}
+                    <div class="px-3.5 py-1.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 text-center">
+                        Kéo xuống để xem chi tiết đáp án và hướng dẫn giải ↓
+                    </div>
                 </div>
             `;
         }
@@ -5646,7 +5769,8 @@
                 const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[mapKey]) || 300;
                 await Promise.all([
                     loadMockSubmissions(sub, lim),
-                    loadAdminCloudStats(true)
+                    loadAdminCloudStats(true),
+                    loadMockLeaderboardOnly(sub.id)
                 ]);
                 if (state.adminInspectMockSubjectId === subjectId) {
                     renderApp();
@@ -6620,6 +6744,65 @@
                         `).join("") || '<div class="py-8 text-center text-xs text-slate-400">Chưa có câu hỏi nào.</div>'}
                     </div>
                 `;
+            } else if (state.adminInspectSubTab === "leaderboard") {
+                const lb = state.mockLeaderboards[sub.id] || { loading: false, entries: [] };
+                const entries = (lb.entries || []).slice(0, 5);
+                subTabHTML = `
+                    <div class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-700">
+                                Bảng xếp hạng Đề thi thử (lấy từ bài nộp trước đây & kỷ lục tốt nhất mỗi thiết bị)
+                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="rebuildMockLeaderboardFromHistory('${sub.id}')"
+                                    class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs transition">
+                                    Đồng bộ từ bài nộp cũ
+                                </button>
+                                <button type="button" onclick="loadMockLeaderboardOnly('${sub.id}').then(() => renderApp())"
+                                    class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-extrabold text-xs transition">
+                                    Làm mới
+                                </button>
+                                ${entries.length > 0 ? `
+                                    <button type="button" onclick="clearMockLeaderboard('${sub.id}')"
+                                        class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-extrabold text-xs transition">
+                                        Xóa tất cả
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl border border-amber-200 overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-amber-50 border-b border-amber-200 text-[11px] font-extrabold uppercase text-amber-900">
+                                    <tr>
+                                        <th class="py-2 px-3 text-center w-12">STT</th>
+                                        <th class="py-2 px-3">Họ và tên</th>
+                                        <th class="py-2 px-3">Ngành học</th>
+                                        <th class="py-2 px-3 text-center">Điểm</th>
+                                        <th class="py-2 px-3 text-right">Thời gian làm</th>
+                                        <th class="py-2 px-3 text-right w-20">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${entries.map((item, idx) => `
+                                        <tr class="border-b border-slate-100 last:border-b-0 hover:bg-amber-50/40">
+                                            <td class="py-2 px-3 text-center font-black text-slate-700">${idx + 1}</td>
+                                            <td class="py-2 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHTML(item.name || "Thí sinh")}</td>
+                                            <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHTML(item.major || "—")}</td>
+                                            <td class="py-2 px-3 text-center font-black text-blue-700 whitespace-nowrap">${item.score10}</td>
+                                            <td class="py-2 px-3 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${Number(item.elapsedSeconds || 0) > 0 ? formatSeconds(item.elapsedSeconds) : "—"}</td>
+                                            <td class="py-2 px-3 text-right">
+                                                <button type="button" onclick="removeMockLeaderboardEntry('${sub.id}', ${idx})"
+                                                    class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 font-bold text-[11px] transition">
+                                                    Xóa
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join("") || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Chưa có dữ liệu. Bấm <strong>Đồng bộ từ bài nộp cũ</strong> để nạp bảng xếp hạng từ các bài thi trước đây.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
             } else {
                 subTabHTML = `
                     <div class="space-y-3">
@@ -6716,8 +6899,12 @@
 
                     <div class="flex flex-wrap gap-2">
                         <button onclick="state.adminInspectSubTab = 'submissions'; renderApp();"
-                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${state.adminInspectSubTab !== 'questions' && state.adminInspectSubTab !== 'accuracy' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${state.adminInspectSubTab !== 'questions' && state.adminInspectSubTab !== 'accuracy' && state.adminInspectSubTab !== 'leaderboard' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
                             Ai làm & Bài làm (${matchedSubmissions.length})
+                        </button>
+                        <button onclick="state.adminInspectSubTab = 'leaderboard'; loadMockLeaderboardOnly('${sub.id}').then(() => renderApp());"
+                            class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${state.adminInspectSubTab === 'leaderboard' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'}">
+                            Bảng xếp hạng
                         </button>
                         <button onclick="state.adminInspectSubTab = 'accuracy'; renderApp();"
                             class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${state.adminInspectSubTab === 'accuracy' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
@@ -9156,6 +9343,10 @@
             refreshAdminInspectorData,
             exportChapterSubmissionsCSV,
             setAdminVisitorFilter,
+            loadMockLeaderboardOnly,
+            rebuildMockLeaderboardFromHistory,
+            removeMockLeaderboardEntry,
+            clearMockLeaderboard,
             toggleHallOfFameCollapsed,
             openAdminAccountInspector,
             renderAdminAccountInspectorModal,
