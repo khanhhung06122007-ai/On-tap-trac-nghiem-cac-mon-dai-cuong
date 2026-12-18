@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-57";
+        const APP_BUILD_VERSION = "2026-12-18-v25-58";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1216,8 +1216,9 @@
             return (Array.isArray(list) ? [...list] : []).sort((a, b) => {
                 const sd = (Number(b.score10) || 0) - (Number(a.score10) || 0);
                 if (sd !== 0) return sd;
-                const td = (Number(a.elapsedSeconds) || 0) - (Number(b.elapsedSeconds) || 0);
-                if (td !== 0) return td;
+                const ta = Number(a.elapsedSeconds) > 0 ? Number(a.elapsedSeconds) : Number.POSITIVE_INFINITY;
+                const tb = Number(b.elapsedSeconds) > 0 ? Number(b.elapsedSeconds) : Number.POSITIVE_INFINITY;
+                if (ta !== tb) return ta - tb;
                 return (Number(a.achievedAt) || 0) - (Number(b.achievedAt) || 0);
             });
         }
@@ -1247,9 +1248,12 @@
                 const exIdx = devId ? entries.findIndex(x => String(x.deviceId || "").trim() === devId) : -1;
                 if (exIdx >= 0) {
                     const cur = entries[exIdx];
-                    const better = (Number(newEntry.score10) || 0) > (Number(cur.score10) || 0)
-                        || ((Number(newEntry.score10) || 0) === (Number(cur.score10) || 0)
-                            && (Number(newEntry.elapsedSeconds) || 0) < (Number(cur.elapsedSeconds) || 0));
+                    const newScore = Number(newEntry.score10) || 0;
+                    const curScore = Number(cur.score10) || 0;
+                    const newSec = Number(newEntry.elapsedSeconds) > 0 ? Number(newEntry.elapsedSeconds) : Number.POSITIVE_INFINITY;
+                    const curSec = Number(cur.elapsedSeconds) > 0 ? Number(cur.elapsedSeconds) : Number.POSITIVE_INFINITY;
+                    const better = newScore > curScore
+                        || (newScore === curScore && newSec < curSec);
                     if (better) {
                         entries[exIdx] = newEntry;
                     }
