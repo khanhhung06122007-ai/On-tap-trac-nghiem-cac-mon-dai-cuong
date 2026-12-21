@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-18-v25-69";
+        const APP_BUILD_VERSION = "2026-12-21-v25-70";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -7755,6 +7755,17 @@
                             </div>
                         </div>
 
+                    <div class="bg-emerald-50/90 border border-emerald-200 rounded-2xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-emerald-800">Bản cập nhật câu hỏi Pháp luật đại cương (21/12/2026 — 9 câu)</div>
+                            <div class="text-[11px] text-emerald-700 mt-0.5">Sửa trực tiếp tại đúng vị trí câu cũ (174, 341, 344, 346, 348, 356, 358, 435 đã xếp chuẩn A–D, 476) • Giữ nguyên 100% thứ tự & ID.</div>
+                        </div>
+                        <button type="button" onclick="applyBatchPatch20261221()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs shrink-0 transition">
+                            Áp dụng cập nhật 9 câu
+                        </button>
+                    </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -8700,6 +8711,277 @@
             renderApp();
         }
 
+
+        const BATCH_PATCH_20261221 = [
+  {
+    "label": "Câu 174",
+    "oldText": "M (21 tuổi) nghiện ma tuý nhưng không có nơi cư trú ổn định, nên bị Toà án nhân dân áp dụng biện pháp đưa vào cơ sở cai nghiện bắt buộc. Biện pháp này là",
+    "oldOptions": [
+      "thay thế xử lý vi phạm hành chính.",
+      "xử phạt hành chính.",
+      "xử lý hành chính.",
+      "khắc phục hậu quả."
+    ],
+    "newText": "M (21 tuổi) nghiện ma tuý nhưng không có nơi cư trú ổn định, nên bị Toà án nhân dân áp dụng biện pháp đưa đi cai nghiện bắt buộc. Biện pháp này là",
+    "newOptions": [
+      "xử phạt hành chính.",
+      "xử lý hành chính.",
+      "thay thế xử lý vi phạm hành chính.",
+      "khắc phục hậu quả."
+    ],
+    "newCorrectIndex": 1,
+    "newExplanation": "– Biện pháp xử lý hành chính bao gồm các biện pháp sau: Biện pháp giáo dục tại xã, phường, thị trấn; đưa vào trường giáo dưỡng; đưa vào cơ sở giáo dục bắt buộc; đưa vào cơ sở cai nghiện bắt buộc (Xem trang 211, giáo trình Pháp luật đại cương, 2022).\n– Trong trường hợp trên, M bị áp dụng biện pháp đưa vào cơ sở cai nghiện bắt buộc nên biện pháp này thuộc nhóm xử lý hành chính."
+  },
+  {
+    "label": "Câu 341",
+    "oldText": "X là viên chức, không giữ các chức vụ quản lý. X có thể làm việc nào sau đây?",
+    "oldOptions": [
+      "Điều hành hợp tác xã.",
+      "Thành lập doanh nghiệp.",
+      "Quản lý doanh nghiệp.",
+      "Góp vốn vào doanh nghiệp."
+    ],
+    "newText": "Theo pháp luật phòng, chống tham nhũng, quy tắc ứng xử của người có chức vụ, quyền hạn có liên quan đến người nào sau đây?",
+    "newOptions": [
+      "Anh, chị, em ruột.",
+      "Anh, chị, em họ.",
+      "Anh, chị, em đồng nghiệp.",
+      "Anh, chị, em nuôi."
+    ],
+    "newCorrectIndex": 0,
+    "newExplanation": "Căn cứ khoản 3 Điều 20 Luật Phòng, chống tham nhũng năm 2018 về quy tắc ứng xử của người có chức vụ, quyền hạn trong cơ quan, tổ chức, đơn vị, người đứng đầu, cấp phó của người đứng đầu cơ quan, tổ chức, đơn vị không được bố trí vợ hoặc chồng, bố, mẹ, con, anh, chị, em ruột của mình giữ chức vụ quản lý về tổ chức nhân sự, kế toán, làm thủ quỹ, thủ kho trong cơ quan, tổ chức, đơn vị hoặc giao dịch, mua bán hàng hóa, dịch vụ, ký kết hợp đồng cho cơ quan, tổ chức, đơn vị đó.\nNhư vậy, theo pháp luật phòng, chống tham nhũng, quy tắc ứng xử của người có chức vụ, quyền hạn có liên quan đến anh, chị, em ruột."
+  },
+  {
+    "label": "Câu 344",
+    "oldText": "Ông V là Bộ trưởng Bộ Thông tin và Truyền thông, có con ruột là N. N có quyền làm việc nào sau đây?",
+    "oldOptions": [
+      "Thành lập doanh nghiệp xuất bản sách.",
+      "Thành lập doanh nghiệp chuyển phát nhanh.",
+      "Thành lập doanh nghiệp sản xuất phân bón.",
+      "Thành lập trung tâm tin học."
+    ],
+    "newText": "Ông V là Bộ trưởng Bộ Khoa học và Công nghệ, có con ruột là N. N có quyền làm việc nào sau đây?",
+    "newOptions": [
+      "Thành lập trung tâm tin học.",
+      "Thành lập doanh nghiệp chuyển phát nhanh.",
+      "Thành lập doanh nghiệp xuất bản sách.",
+      "Thành lập doanh nghiệp sản xuất phân bón."
+    ],
+    "newCorrectIndex": 3,
+    "newExplanation": "– Căn cứ khoản 4 Điều 20 Luật Phòng, chống tham nhũng năm 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026) về quy tắc ứng xử của người có chức vụ, quyền hạn trong cơ quan, tổ chức, đơn vị, người đứng đầu, cấp phó của người đứng đầu cơ quan nhà nước không được góp vốn vào doanh nghiệp hoạt động trong phạm vi ngành, nghề mà người đó trực tiếp thực hiện việc quản lý nhà nước hoặc để vợ hoặc chồng, bố, mẹ, con kinh doanh trong phạm vi ngành, nghề do người đó trực tiếp thực hiện việc quản lý nhà nước.\n– Trong trường hợp trên, ông V là Bộ trưởng Bộ Khoa học và Công nghệ nên con ruột là N không được kinh doanh trong phạm vi ngành, nghề do Bộ Khoa học và Công nghệ trực tiếp thực hiện việc quản lý nhà nước; riêng hoạt động sản xuất phân bón thuộc lĩnh vực quản lý nhà nước chuyên ngành nông nghiệp, không thuộc phạm vi ngành, nghề do Bộ Khoa học và Công nghệ trực tiếp quản lý.\nNhư vậy, N có quyền thành lập doanh nghiệp sản xuất phân bón."
+  },
+  {
+    "label": "Câu 346",
+    "oldText": "Theo quy định của Luật Phòng, chống tham nhũng 2018, loại tài sản nào sau đây là đối tượng của việc kê khai tài sản?",
+    "oldOptions": [
+      "Laptop có giá trị 45 triệu đồng.",
+      "Ô tô có giá trị 40 triệu đồng.",
+      "Xe máy có giá trị 60 triệu đồng.",
+      "Xe đạp có giá trị 30 triệu đồng."
+    ],
+    "newText": "Theo quy định của Luật Phòng, chống tham nhũng hiện hành loại tài sản nào sau đây là đối tượng của việc kê khai tài sản?",
+    "newOptions": [
+      "Laptop có giá trị 100 triệu đồng.",
+      "Ô tô có giá trị 140 triệu đồng.",
+      "Xe máy có giá trị 160 triệu đồng.",
+      "Xe đạp có giá trị 130 triệu đồng."
+    ],
+    "newCorrectIndex": 2,
+    "newExplanation": "– Căn cứ điểm b khoản 1 Điều 35 Luật Phòng, chống tham nhũng năm 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026) về tài sản, thu nhập phải kê khai, tài sản phải kê khai bao gồm kim khí quý, đá quý, tiền, giấy tờ có giá và tài sản khác mà mỗi loại tài sản có giá trị từ 150.000.000 đồng trở lên.\n– Trong trường hợp trên, chỉ có xe máy có giá trị 160 triệu đồng đạt mức từ 150.000.000 đồng trở lên (các tài sản còn lại đều có giá trị dưới mức này).\nNhư vậy, theo quy định của Luật Phòng, chống tham nhũng hiện hành, loại tài sản là đối tượng của việc kê khai tài sản là xe máy có giá trị 160 triệu đồng."
+  },
+  {
+    "label": "Câu 348",
+    "oldText": "Theo quy định của Luật Phòng, chống tham nhũng 2018, giá trị tài sản biến động bao nhiêu, thì người có nghĩa vụ kê khai phải thực hiện kê khai biến động tài sản?",
+    "oldOptions": [
+      "Từ 200 triệu đồng trở lên.",
+      "Từ 300 triệu đồng trở lên.",
+      "Từ 100 triệu đồng trở lên.",
+      "Từ 50 triệu đồng trở lên."
+    ],
+    "newText": "Theo quy định của Luật Phòng, chống tham nhũng hiện hành, giá trị tài sản biến động bao nhiêu, thì người có nghĩa vụ kê khai phải thực hiện kê khai biến động tài sản?",
+    "newOptions": [
+      "Từ 2 tỷ đồng trở lên.",
+      "Từ 500 triệu đồng trở lên.",
+      "Từ 1 tỷ đồng trở lên.",
+      "Từ 3 tỷ đồng trở lên."
+    ],
+    "newCorrectIndex": 2,
+    "newExplanation": "Căn cứ khoản 2 Điều 36 Luật Phòng, chống tham nhũng năm 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026) về phương thức và thời điểm kê khai tài sản, thu nhập, kê khai bổ sung được thực hiện khi người có nghĩa vụ kê khai có biến động về tài sản, thu nhập trong năm có giá trị từ 1.000.000.000 đồng trở lên.\nNhư vậy, theo quy định của Luật Phòng, chống tham nhũng hiện hành, người có nghĩa vụ kê khai phải thực hiện kê khai biến động tài sản khi giá trị tài sản biến động từ 1 tỷ đồng trở lên."
+  },
+  {
+    "label": "Câu 356",
+    "oldText": "Chị X có hành vi tham nhũng. Hình thức xử lý nặng nhất có thể áp dụng đối với chị X là",
+    "oldOptions": [
+      "chung thân.",
+      "tử hình.",
+      "phạt tiền.",
+      "buộc thôi việc."
+    ],
+    "newText": "Chị X có hành vi tham nhũng. Hình thức xử lý nặng nhất có thể áp dụng đối với chị X là",
+    "newOptions": [
+      "phạt tiền.",
+      "tử hình.",
+      "chung thân.",
+      "buộc thôi việc."
+    ],
+    "newCorrectIndex": 2,
+    "newExplanation": "Căn cứ khoản 2 Điều 92 Luật Phòng, chống tham nhũng 2018 về xử lý người có hành vi tham nhũng và khoản 4 Điều 353, khoản 4 Điều 354 Bộ luật Hình sự 2015 (được sửa đổi, bổ sung bởi Luật số 86/2025/QH15 có hiệu lực từ ngày 01/07/2025) về tội tham ô tài sản và tội nhận hối lộ: người có hành vi tham nhũng thì tùy theo tính chất, mức độ vi phạm phải bị xử lý kỷ luật, xử phạt vi phạm hành chính hoặc bị truy cứu trách nhiệm hình sự theo quy định của pháp luật. Theo quy định hiện hành, hình phạt tử hình đã được bãi bỏ đối với tội tham ô tài sản và tội nhận hối lộ, theo đó mức hình phạt cao nhất được áp dụng cho các tội phạm tham nhũng đặc biệt nghiêm trọng là tù chung thân.\nNhư vậy, tùy theo tính chất và mức độ vi phạm của hành vi tham nhũng, hình thức xử lý nặng nhất có thể áp dụng đối với chị X theo quy định pháp luật hiện hành là tù chung thân."
+  },
+  {
+    "label": "Câu 358",
+    "oldText": "Ông H là Bộ trưởng Bộ Thông tin và Truyền thông, có con ruột là N. N thành lập doanh nghiệp chuyển phát nhanh. Hình thức xử lý đối với ông H là",
+    "oldOptions": [
+      "cảnh cáo.",
+      "cách chức.",
+      "buộc thôi việc.",
+      "hạ bậc lương."
+    ],
+    "newText": "Ông H là Bộ trưởng Bộ Khoa học và Công nghệ, có con ruột là N. N thành lập doanh nghiệp chuyển phát nhanh. Hình thức xử lý đối với ông H là",
+    "newOptions": [
+      "buộc thôi việc.",
+      "cảnh cáo.",
+      "cách chức.",
+      "hạ bậc lương."
+    ],
+    "newCorrectIndex": 2,
+    "newExplanation": "– Căn cứ khoản 4 Điều 20 Luật Phòng, chống tham nhũng 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026), người đứng đầu cơ quan nhà nước không được để bố, mẹ, vợ, chồng, con kinh doanh trong phạm vi ngành, nghề do mình trực tiếp thực hiện việc quản lý nhà nước. Việc ông H (Bộ trưởng Bộ Khoa học và Công nghệ) để con ruột là N thành lập doanh nghiệp chuyển phát nhanh (thuộc lĩnh vực bưu chính, chuyển phát do Bộ quản lý) là hành vi vi phạm quy định của pháp luật về phòng, chống tham nhũng.\n– Về chế tài xử lý kỷ luật đối với cán bộ giữ chức vụ lãnh đạo, quản lý (căn cứ khoản 3 Điều 13 Nghị định 112/2020/NĐ-CP, sửa đổi bổ sung bởi Nghị định 71/2023/NĐ-CP hoặc quy định tương ứng hiện hành tại Nghị định 172/2025/NĐ-CP): trường hợp vi phạm lần đầu nhưng gây hậu quả rất nghiêm trọng về phòng, chống tham nhũng mà chưa đến mức truy cứu trách nhiệm hình sự thì bị áp dụng hình thức cách chức.\nDo đó, hình thức xử lý phù hợp nhất trong các phương án là cách chức."
+  },
+  {
+    "label": "Câu 435 (Câu 35 • 2022-2023)",
+    "oldText": "Người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai loại tài sản nào sau đây?",
+    "oldOptions": [
+      "Xe đạp có giá trị 60 triệu đồng.",
+      "Xe máy có giá trị 45 triệu đồng.",
+      "Điện thoại có giá trị 40 triệu đồng.",
+      "Máy tính có giá trị 30 triệu đồng."
+    ],
+    "newText": "Người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai loại tài sản nào sau đây?",
+    "newOptions": [
+      "Máy tính có giá trị 130 triệu đồng.",
+      "Xe đạp có giá trị 145 triệu đồng.",
+      "Điện thoại có giá trị 140 triệu đồng.",
+      "Xe máy có giá trị 160 triệu đồng."
+    ],
+    "newCorrectIndex": 3,
+    "newExplanation": "– Căn cứ điểm b khoản 1 Điều 35 Luật Phòng, chống tham nhũng năm 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026) về tài sản, thu nhập phải kê khai, tài sản phải kê khai bao gồm kim khí quý, đá quý, tiền, giấy tờ có giá và động sản khác mà mỗi tài sản có giá trị từ 150.000.000 đồng trở lên.\n– Trong trường hợp trên, chỉ có xe máy có giá trị 160 triệu đồng là động sản đạt mức giá trị từ 150.000.000 đồng trở lên (các tài sản còn lại đều có giá trị dưới mức này).\nNhư vậy, người có nghĩa vụ kê khai tài sản, thu nhập phải kê khai loại tài sản là xe máy có giá trị 160 triệu đồng."
+  },
+  {
+    "label": "Câu 476 (Câu 36 • 2023-2024)",
+    "oldText": "Ông Q là Giám đốc Sở Giao thông vận tải tỉnh K. Hành vi nào sau đây của ông Q là vi phạm pháp luật về phòng, chống tham nhũng?",
+    "oldOptions": [
+      "Để con ruột thành lập công ty bất động sản.",
+      "Tuyển dụng con ruột vào phòng Quản lý giao thông thuộc Sở.",
+      "Góp vốn kinh doanh vào công ty cổ phần thiết bị giáo dục.",
+      "Bố trí vợ làm Trưởng phòng Kế hoạch – Tài chính thuộc Sở."
+    ],
+    "newText": "Ông Q là Giám đốc Sở Xây dựng tỉnh K. Hành vi nào sau đây của ông Q là vi phạm pháp luật về phòng, chống tham nhũng?",
+    "newOptions": [
+      "Góp vốn kinh doanh vào công ty cổ phần thiết bị giáo dục.",
+      "Tuyển dụng con ruột vào phòng Quản lý giao thông thuộc Sở.",
+      "Để con ruột thành lập công ty bất động sản.",
+      "Bố trí vợ làm Trưởng phòng Kế hoạch – Tài chính thuộc Sở."
+    ],
+    "newCorrectIndex": 3,
+    "newExplanation": "Căn cứ khoản 2 Điều 36 Luật Phòng, chống tham nhũng năm 2018 (được sửa đổi, bổ sung bởi Luật số 59/2020/QH14, Luật số 81/2025/QH15 và Luật số 132/2025/QH15 có hiệu lực từ ngày 01/7/2026) về quy tắc ứng xử của người có chức vụ, quyền hạn, người đứng đầu, cấp phó của người đứng đầu cơ quan, tổ chức, đơn vị không được bố trí vợ hoặc chồng, bố, mẹ, con, anh, chị, em ruột của mình giữ chức vụ quản lý về tổ chức nhân sự, kế toán, làm thủ quỹ, thủ kho trong cơ quan, tổ chức, đơn vị đó.\nNhư vậy, hành vi của ông Q vi phạm pháp luật về phòng, chống tham nhũng là bố trí vợ làm Trưởng phòng Kế hoạch – Tài chính thuộc Sở."
+  }
+];
+
+        function _normalizeQForPatch(str) {
+            return String(str || "")
+                .replace(/\u200b/g, "")
+                .replace(/^[Cc]âu\s+\d+\s*[.:]\s*/, "")
+                .replace(/[–—−]/g, "-")
+                .replace(/[’‘]/g, "'")
+                .replace(/[“”]/g, '"')
+                .replace(/\s+/g, " ")
+                .trim()
+                .toLowerCase();
+        }
+
+        function _stripDiacriticsForPatch(str) {
+            return _normalizeQForPatch(str)
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/đ/g, "d");
+        }
+
+        async function applyBatchPatch20261221() {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const allQs = Object.values(state.data.questions || {});
+            if (!allQs.length) {
+                showToast("Chưa tải dữ liệu câu hỏi!", "error");
+                return;
+            }
+            const updatedLabels = [];
+            const alreadyLabels = [];
+            const notFoundLabels = [];
+            let updatedTotal = 0;
+
+            for (const patch of BATCH_PATCH_20261221) {
+                const normOld = _normalizeQForPatch(patch.oldText);
+                const normNew = _normalizeQForPatch(patch.newText);
+                const noDiaOld = _stripDiacriticsForPatch(patch.oldText);
+
+                let matchedOld = allQs.filter(q => _normalizeQForPatch(q.text) === normOld);
+                if (matchedOld.length === 0) {
+                    matchedOld = allQs.filter(q => _stripDiacriticsForPatch(q.text) === noDiaOld);
+                }
+
+                if (matchedOld.length > 0) {
+                    matchedOld.forEach(q => {
+                        q.text = patch.newText;
+                        q.options = [...patch.newOptions];
+                        q.correctIndex = patch.newCorrectIndex;
+                        q.explanation = patch.newExplanation;
+                        updatedTotal++;
+                    });
+                    updatedLabels.push(`${patch.label} (${matchedOld.length} vị trí)`);
+                    continue;
+                }
+
+                const matchedNew = allQs.filter(q => _normalizeQForPatch(q.text) === normNew);
+                if (matchedNew.length > 0) {
+                    let subUpdated = 0;
+                    matchedNew.forEach(q => {
+                        const sameOpts = JSON.stringify(q.options || []) === JSON.stringify(patch.newOptions);
+                        const sameAns = Number(q.correctIndex) === Number(patch.newCorrectIndex);
+                        const sameExp = String(q.explanation || "").trim() === String(patch.newExplanation || "").trim();
+                        if (!sameOpts || !sameAns || !sameExp) {
+                            q.text = patch.newText;
+                            q.options = [...patch.newOptions];
+                            q.correctIndex = patch.newCorrectIndex;
+                            q.explanation = patch.newExplanation;
+                            subUpdated++;
+                            updatedTotal++;
+                        }
+                    });
+                    if (subUpdated > 0) {
+                        updatedLabels.push(`${patch.label} (đã đồng bộ đáp án/giải: ${subUpdated} vị trí)`);
+                    } else {
+                        alreadyLabels.push(patch.label);
+                    }
+                } else {
+                    notFoundLabels.push(patch.label);
+                }
+            }
+
+            if (updatedTotal > 0) {
+                await saveSystemBundleToCloud(`Đã cập nhật tại chỗ ${updatedTotal} câu hỏi (giữ nguyên 100% thứ tự)!`);
+                renderApp();
+            } else if (alreadyLabels.length === BATCH_PATCH_20261221.length) {
+                showToast("Cả 9 câu này đều đã được cập nhật từ trước rồi!", "info");
+            }
+
+            const lines = [];
+            if (updatedLabels.length) lines.push(`✅ Đã sửa tại chỗ (${updatedLabels.length} câu):\n- ` + updatedLabels.join("\n- "));
+            if (alreadyLabels.length) lines.push(`ℹ️ Đã là bản mới sẵn (${alreadyLabels.length} câu):\n- ` + alreadyLabels.join("\n- "));
+            if (notFoundLabels.length) lines.push(`⚠️ Chưa tìm thấy (${notFoundLabels.length} câu):\n- ` + notFoundLabels.join("\n- "));
+            alert("KẾT QUẢ CẬP NHẬT TẠI CHỖ (21/12/2026)\n\n" + lines.join("\n\n"));
+        }
+
         async function deleteMockQuestion(sectionId, qId) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub || !sub.mockSections) return;
@@ -9519,6 +9801,7 @@
             closeAdminChapterInspector,
             loadAdminCloudStats,
             loadAdminDailyStats,
+            applyBatchPatch20261221,
             getTodayDateKeyVN,
             formatDateKeyVN,
             loadAdminVisitorsList,
