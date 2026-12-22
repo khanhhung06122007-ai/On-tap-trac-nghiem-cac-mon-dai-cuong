@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-21-v25-70";
+        const APP_BUILD_VERSION = "2026-12-22-v25-71";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -7766,6 +7766,17 @@
                         </button>
                     </div>
 
+                    <div class="bg-blue-50/90 border border-blue-200 rounded-2xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-blue-800">Bản cập nhật câu hỏi Pháp luật đại cương (22/12/2026 — 2 câu)</div>
+                            <div class="text-[11px] text-blue-700 mt-0.5">Sửa trực tiếp tại chỗ: <strong>Câu 328</strong> (đáp án A: 13 ngày) & <strong>Câu 432</strong> (đáp án A: Công đoàn cơ sở...) • Giữ nguyên 100% thứ tự & ID.</div>
+                        </div>
+                        <button type="button" onclick="applyBatchPatch20261222()"
+                            class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-xs shrink-0 transition">
+                            Áp dụng cập nhật 2 câu
+                        </button>
+                    </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -8982,6 +8993,137 @@
             alert("KẾT QUẢ CẬP NHẬT TẠI CHỖ (21/12/2026)\n\n" + lines.join("\n\n"));
         }
 
+
+        const BATCH_PATCH_20261222 = [
+  {
+    "label": "Câu 328",
+    "oldText": "Người lao động là người Việt Nam được nghỉ làm việc, hưởng nguyên lương bao nhiêu ngày trong những ngày lễ, tết của năm?",
+    "oldOptions": [
+      "12 ngày.",
+      "10 ngày.",
+      "09 ngày.",
+      "11 ngày."
+    ],
+    "newText": "Người lao động là người Việt Nam được nghỉ làm việc, hưởng nguyên lương bao nhiêu ngày trong những ngày lễ, tết của năm?",
+    "newOptions": [
+      "13 ngày.",
+      "10 ngày.",
+      "11 ngày.",
+      "12 ngày."
+    ],
+    "newCorrectIndex": 0,
+    "newExplanation": "– Căn cứ khoản 1 Điều 112 Bộ luật Lao động 2019 về nghỉ lễ, tết, người lao động được nghỉ làm việc, hưởng nguyên lương trong những ngày lễ, tết sau đây:\na) Tết Dương lịch: 01 ngày (ngày 01 tháng 01 dương lịch);\nb) Tết Âm lịch: 05 ngày;\nc) Ngày Chiến thắng: 01 ngày (ngày 30 tháng 4 dương lịch);\nd) Ngày Quốc tế lao động: 01 ngày (ngày 01 tháng 5 dương lịch);\nđ) Quốc khánh: 02 ngày (ngày 02 tháng 9 dương lịch và 01 ngày liền kề trước hoặc sau);\ne) Ngày Giỗ Tổ Hùng Vương: 01 ngày (ngày 10 tháng 3 âm lịch).\n– Ngày 24/4/2026, Quốc hội đã thông qua Nghị quyết số 28/2026/QH16 về phát triển văn hóa Việt Nam (có hiệu lực thi hành từ 01/7/2026), quy định rõ ngày 24/11 hằng năm là Ngày Văn hóa Việt Nam, người lao động được nghỉ làm việc và hưởng nguyên lương.\n– Sáng ngày 21/11/2026, Quốc hội đã chính thức thông qua Luật sửa đổi, bổ sung một số điều của Bộ luật Lao động (có hiệu lực thi hành từ ngày 01/3/2027). Theo quy định mới này:\n+ Luật hóa ngày nghỉ 24/11 vào Bộ luật Lao động.\n+ Bổ sung thêm 01 ngày nghỉ hưởng nguyên lương vào dịp Ngày Tổ quốc tri ân - Ngày Thương binh, Liệt sĩ (27/7).\nNhư vậy, tính đến thời điểm hiện tại, tổng cộng người lao động là người Việt Nam được nghỉ làm việc, hưởng nguyên lương 13 ngày trong những ngày lễ, tết của năm."
+  },
+  {
+    "label": "Câu 432 (Câu 32 • 2022-2023)",
+    "oldText": "Tổ chức đại diện cho người lao động là",
+    "oldOptions": [
+      "Tòa án nhân dân.",
+      "Đoàn thanh niên.",
+      "Công đoàn.",
+      "Nhà nước."
+    ],
+    "newText": "Tổ chức đại diện cho người lao động tại cơ sở là",
+    "newOptions": [
+      "Công đoàn cơ sở và tổ chức của người lao động tại doanh nghiệp.",
+      "Công đoàn cấp trên trực tiếp cơ sở và tổ chức chính trị - xã hội tại doanh nghiệp.",
+      "Công đoàn Việt Nam và tổ chức đại diện người sử dụng lao động.",
+      "Công đoàn cơ sở và cơ quan quản lý nhà nước về lao động."
+    ],
+    "newCorrectIndex": 0,
+    "newExplanation": "Căn cứ khoản 3 Điều 3 Bộ luật Lao động năm 2019 về giải thích từ ngữ, tổ chức đại diện người lao động tại cơ sở là tổ chức được thành lập trên cơ sở tự nguyện của người lao động tại một đơn vị sử dụng lao động nhằm mục đích bảo vệ quyền và lợi ích hợp pháp, chính đáng của người lao động trong quan hệ lao động thông qua thương lượng tập thể hoặc các hình thức khác theo quy định của pháp luật về lao động. Tổ chức đại diện người lao động tại cơ sở bao gồm công đoàn cơ sở và tổ chức của người lao động tại doanh nghiệp.\nNhư vậy, tổ chức đại diện cho người lao động tại cơ sở là công đoàn cơ sở và tổ chức của người lao động tại doanh nghiệp."
+  }
+];
+
+        async function applyBatchPatch20261222() {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const allQs = Object.values(state.data.questions || {});
+            if (!allQs.length) {
+                showToast("Chưa tải dữ liệu câu hỏi!", "error");
+                return;
+            }
+            const updatedLabels = [];
+            const alreadyLabels = [];
+            const notFoundLabels = [];
+            let updatedTotal = 0;
+
+            for (const patch of BATCH_PATCH_20261222) {
+                const normOld = _normalizeQForPatch(patch.oldText);
+                const normNew = _normalizeQForPatch(patch.newText);
+                const noDiaOld = _stripDiacriticsForPatch(patch.oldText);
+
+                let matchedOld = allQs.filter(q => _normalizeQForPatch(q.text) === normOld);
+                if (matchedOld.length === 0) {
+                    matchedOld = allQs.filter(q => _stripDiacriticsForPatch(q.text) === noDiaOld);
+                }
+
+                if (matchedOld.length > 0) {
+                    let subUpdated = 0;
+                    matchedOld.forEach(q => {
+                        const sameText = _normalizeQForPatch(q.text) === normNew;
+                        const sameOpts = JSON.stringify(q.options || []) === JSON.stringify(patch.newOptions);
+                        const sameAns = Number(q.correctIndex) === Number(patch.newCorrectIndex);
+                        const sameExp = String(q.explanation || "").trim() === String(patch.newExplanation || "").trim();
+                        if (!sameText || !sameOpts || !sameAns || !sameExp) {
+                            q.text = patch.newText;
+                            q.options = [...patch.newOptions];
+                            q.correctIndex = patch.newCorrectIndex;
+                            q.explanation = patch.newExplanation;
+                            subUpdated++;
+                            updatedTotal++;
+                        }
+                    });
+                    if (subUpdated > 0) {
+                        updatedLabels.push(`${patch.label} (${subUpdated} vị trí)`);
+                    } else {
+                        alreadyLabels.push(patch.label);
+                    }
+                    continue;
+                }
+
+                const matchedNew = allQs.filter(q => _normalizeQForPatch(q.text) === normNew);
+                if (matchedNew.length > 0) {
+                    let subUpdated = 0;
+                    matchedNew.forEach(q => {
+                        const sameOpts = JSON.stringify(q.options || []) === JSON.stringify(patch.newOptions);
+                        const sameAns = Number(q.correctIndex) === Number(patch.newCorrectIndex);
+                        const sameExp = String(q.explanation || "").trim() === String(patch.newExplanation || "").trim();
+                        if (!sameOpts || !sameAns || !sameExp) {
+                            q.text = patch.newText;
+                            q.options = [...patch.newOptions];
+                            q.correctIndex = patch.newCorrectIndex;
+                            q.explanation = patch.newExplanation;
+                            subUpdated++;
+                            updatedTotal++;
+                        }
+                    });
+                    if (subUpdated > 0) {
+                        updatedLabels.push(`${patch.label} (đã đồng bộ đáp án/giải: ${subUpdated} vị trí)`);
+                    } else {
+                        alreadyLabels.push(patch.label);
+                    }
+                } else {
+                    notFoundLabels.push(patch.label);
+                }
+            }
+
+            if (updatedTotal > 0) {
+                await saveSystemBundleToCloud(`Đã cập nhật tại chỗ ${updatedTotal} câu hỏi (22/12/2026)!`);
+                renderApp();
+            } else if (alreadyLabels.length === BATCH_PATCH_20261222.length) {
+                showToast("Cả 2 câu này đều đã được cập nhật từ trước rồi!", "info");
+            }
+
+            const lines = [];
+            if (updatedLabels.length) lines.push(`✅ Đã sửa tại chỗ (${updatedLabels.length} câu):\n- ` + updatedLabels.join("\n- "));
+            if (alreadyLabels.length) lines.push(`ℹ️ Đã là bản mới sẵn (${alreadyLabels.length} câu):\n- ` + alreadyLabels.join("\n- "));
+            if (notFoundLabels.length) lines.push(`⚠️ Chưa tìm thấy (${notFoundLabels.length} câu):\n- ` + notFoundLabels.join("\n- "));
+            alert("KẾT QUẢ CẬP NHẬT TẠI CHỖ (22/12/2026)\n\n" + lines.join("\n\n"));
+        }
+
         async function deleteMockQuestion(sectionId, qId) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub || !sub.mockSections) return;
@@ -9802,6 +9944,7 @@
             loadAdminCloudStats,
             loadAdminDailyStats,
             applyBatchPatch20261221,
+            applyBatchPatch20261222,
             getTodayDateKeyVN,
             formatDateKeyVN,
             loadAdminVisitorsList,
