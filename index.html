@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-24-v25-73";
+        const APP_BUILD_VERSION = "2026-12-24-v25-74";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -2981,6 +2981,12 @@
             const groups = getWrongBankGroupedByExam(sub, entries);
             const letters = ["A", "B", "C", "D"];
 
+            const footerStartBtn = document.getElementById("wrong-review-start-btn");
+            if (footerStartBtn) {
+                if (selectedGroupIdx === null) footerStartBtn.classList.remove("hidden");
+                else footerStartBtn.classList.add("hidden");
+            }
+
             if (selectedGroupIdx === null) {
                 bodyEl.innerHTML = `
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
@@ -3037,7 +3043,7 @@
             }
 
             bodyEl.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 py-1">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 sticky -top-4 sm:-top-5 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 px-4 sm:px-5 py-2.5 bg-white shadow-2xs z-10">
                     <div class="flex items-center gap-2 min-w-0">
                         <button type="button" onclick="renderWrongBankReviewBody('${sub.id}', null)"
                             class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs shrink-0 transition">
@@ -3056,20 +3062,7 @@
                     ${targetEntries.map((ent, idx) => {
                         const q = state.data.questions[ent.qId];
                         if (!q) return "";
-                        const examBadgesHtml = (ent.sourceExams && ent.sourceExams.length > 0)
-                            ? ent.sourceExams.map(exName => `
-                                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px] inline-flex items-center gap-1">
-                                    <i data-lucide="book-open" class="w-3 h-3 text-indigo-600"></i>
-                                    <span>Đề: ${escapeHTML(exName)}</span>
-                                </span>
-                                ${ent.lastWasCorrect ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px] inline-flex items-center gap-1">Đã làm đúng lại</span>` : ''}
-                            `).join("")
-                            : `
-                                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[11px] inline-flex items-center gap-1">
-                                    <i data-lucide="book-open" class="w-3 h-3 text-slate-500"></i>
-                                    <span>Đề: ${escapeHTML(sub.name)}</span>
-                                </span>
-                            `;
+                        const examBadgesHtml = "";
                         return `
                             <div class="bg-white rounded-2xl border-2 border-slate-200/90 p-3.5 sm:p-4 shadow-xs space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
