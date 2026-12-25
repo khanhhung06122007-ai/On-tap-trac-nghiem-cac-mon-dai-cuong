@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-24-v25-74";
+        const APP_BUILD_VERSION = "2026-12-25-v25-77";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -736,7 +736,7 @@
             const subMap = (sub && prog[sub.id]) ? prog[sub.id] : {};
             const allUniqueIds = new Set();
             const chapters = (sub?.chapters || []).filter(c => !isExtraPracticeChapter(c)).map((chap, idx) => {
-                const validIds = (chap.questionIds || []).filter(qid => Boolean(state.data.questions[qid]));
+                const validIds = (chap.questionIds || []).filter(qid => Boolean(state.data.questions[qid]) && !String(qid).startsWith("pldc_2025_extra_") && !state.data.questions[qid].isBonus2025);
                 let done = 0;
                 validIds.forEach(qid => {
                     allUniqueIds.add(qid);
@@ -4703,6 +4703,8 @@
 
                     ${res.mode === "mock" ? `<div id="mock-result-lb-slot">${renderMockLeaderboardCardHTML(res)}</div>` : ''}
 
+                    ${renderPldc2025ResultNoticeCardHTML(res)}
+
                     <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center gap-2">
                         <button onclick="setResultFilter('all')"
                             class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
@@ -7836,6 +7838,38 @@
                         </button>
                     </div>
 
+                    <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-xs font-extrabold text-indigo-800">Bổ sung 6 câu PLĐC năm học 2025 - 2026 (530, 545, 546, 548, 550, 551)</div>
+                            <div class="text-[11px] text-indigo-700 mt-0.5">Thêm vào thư mục & đề 2025 - 2026 (không xóa câu cũ, không thêm vào thi thử, thanh tích lũy vẫn giữ 560 câu).</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button type="button" onclick="applyAddPldc2025Six()"
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition">
+                                Cập nhật 6 câu
+                            </button>
+                            <button type="button" onclick="removeAddPldc2025Six()"
+                                class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+                                Xóa cập nhật
+                            </button>
+                        </div>
+                        <div class="w-full pt-2.5 mt-1 border-t border-indigo-200/80 space-y-1.5">
+                            <label for="pldc-2025-result-notice-input" class="block text-[11px] font-extrabold text-indigo-900">
+                                Thông báo hiện ra sau khi làm xong đề 2025 - 2026 (PLĐC):
+                            </label>
+                            <textarea id="pldc-2025-result-notice-input" rows="2"
+                                placeholder="Nhập nội dung thông báo cho thí sinh sau khi nộp đề 2025 - 2026 (để trống nếu muốn ẩn)..."
+                                class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800">${escapeHTML(state.data.pldc2025ResultNotice || "")}</textarea>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10.5px] text-indigo-700">Hỗ trợ xuống dòng và đường dẫn https://... (để trống rồi bấm Lưu để ẩn).</span>
+                                <button type="button" onclick="savePldc2025ResultNotice()"
+                                    class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-2xs shrink-0 transition">
+                                    Lưu thông báo
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9183,6 +9217,215 @@
             alert("KẾT QUẢ CẬP NHẬT TẠI CHỖ (22/12/2026)\n\n" + lines.join("\n\n"));
         }
 
+
+        const PLDC_2025_EXTRA_SIX = [
+  {
+    "id": "pldc_2025_extra_530",
+    "num": 530,
+    "text": "Bà V đỗ xe không đúng quy định, bị phạt 700.000 đồng. Loại trách nhiệm pháp lý mà bà V phải chịu là:",
+    "options": [
+      "kỷ luật.",
+      "hình sự.",
+      "dân sự.",
+      "hành chính."
+    ],
+    "correctIndex": 3,
+    "explanation": ""
+  },
+  {
+    "id": "pldc_2025_extra_545",
+    "num": 545,
+    "text": "Kết hôn nhằm được hưởng quốc tịch nước ngoài, hai người kết hôn không chung sống với nhau trên thực tế là hành vi kết hôn",
+    "options": [
+      "lừa dối.",
+      "lừa đảo.",
+      "giả tạo.",
+      "gian dối."
+    ],
+    "correctIndex": 2,
+    "explanation": ""
+  },
+  {
+    "id": "pldc_2025_extra_546",
+    "num": 546,
+    "text": "Trong buổi lễ nhận giấy đăng ký kết hôn, người đăng ký kết hôn phải",
+    "options": [
+      "trao nhẫn.",
+      "có mặt cha mẹ.",
+      "có mặt.",
+      "có mặt họ hàng."
+    ],
+    "correctIndex": 2,
+    "explanation": ""
+  },
+  {
+    "id": "pldc_2025_extra_548",
+    "num": 548,
+    "text": "Nam và Nữ chuẩn bị kết hôn và mong muốn có sự rõ ràng về tài sản với nhau sau khi kết hôn nên đã lập một bản thỏa thuận về chế độ tài sản của vợ chồng trong hôn nhân. Nếu Nam và Nữ ly hôn, Tòa án sẽ áp dụng nguyên tắc nào để chia tài sản của Nam và Nữ nếu có tranh chấp?",
+    "options": [
+      "Chia ba có tính đến công sức đóng góp của các con, lỗi của vợ chồng trong hôn nhân, bảo vệ quyền lợi của bà mẹ, trẻ em.",
+      "Chia đôi có tính đến hoàn cảnh gia đình, công sức đóng góp của mỗi bên, bảo vệ nghề nghiệp và bảo vệ quyền lợi bà mẹ trẻ em.",
+      "Chia theo nguyên tắc đã được xác lập trong thỏa thuận về tài sản giữa vợ và chồng.",
+      "Chia bốn có tính đến độ tuổi của các con, công sức đóng góp của vợ chồng, bảo vệ nghề nghiệp của các bên."
+    ],
+    "correctIndex": 2,
+    "explanation": ""
+  },
+  {
+    "id": "pldc_2025_extra_550",
+    "num": 550,
+    "text": "Luật Lao động là hệ thống các quy phạm pháp luật do Nhà nước ban hành nhằm điều chỉnh",
+    "options": [
+      "các quan hệ lao động giữa người lao động và người sử dụng lao động.",
+      "các quan hệ hôn nhân và gia đình trong xã hội.",
+      "các quan hệ quản lý hành chính nhà nước.",
+      "các quan hệ tài sản phát sinh trong quá trình sản xuất."
+    ],
+    "correctIndex": 0,
+    "explanation": ""
+  },
+  {
+    "id": "pldc_2025_extra_551",
+    "num": 551,
+    "text": "Văn bản do người sử dụng lao động ban hành để quy định kỷ luật lao động và trách nhiệm vật chất trong doanh nghiệp được gọi là",
+    "options": [
+      "nội quy lao động.",
+      "quy chế quản lý lao động.",
+      "quy tắc kỷ luật lao động.",
+      "thỏa ước lao động."
+    ],
+    "correctIndex": 0,
+    "explanation": ""
+  }
+];
+
+        function _findPldc2025Targets() {
+            const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+            const sub = (state.data.subjects || []).find(s => norm(s.name).includes("phap luat dai cuong") || norm(s.shortName).includes("pldc"));
+            if (!sub) return { sub: null, chap: null, folder: null };
+            const chap = (sub.chapters || []).find(c => norm(c.title).includes("2025"));
+            const rootFolder = (state.data.folders || []).find(f => f.parentId === null && (norm(f.name).includes("phap luat dai cuong") || norm(f.name).includes("pldc")));
+            let folder = null;
+            if (rootFolder) {
+                folder = (state.data.folders || []).find(f => f.parentId === rootFolder.id && norm(f.name).includes("2025"));
+            }
+            if (!folder) {
+                folder = (state.data.folders || []).find(f => norm(f.name).includes("2025") && f.parentId !== null);
+            }
+            if (!folder && chap && chap.questionIds && chap.questionIds.length > 0) {
+                const sampleQ = state.data.questions[chap.questionIds[0]];
+                if (sampleQ && sampleQ.folderId) {
+                    folder = (state.data.folders || []).find(f => f.id === sampleQ.folderId) || null;
+                }
+            }
+            return { sub, chap, folder };
+        }
+
+        async function applyAddPldc2025Six() {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const { sub, chap, folder } = _findPldc2025Targets();
+            if (!sub || !chap) {
+                alert("Không tìm thấy học phần Pháp luật đại cương hoặc mục câu hỏi bổ sung năm học 2025 - 2026!");
+                return;
+            }
+            if (!Array.isArray(chap.questionIds)) chap.questionIds = [];
+            const targetFolderId = folder ? folder.id : (chap.folderId || null);
+            let addedCount = 0;
+            let updatedCount = 0;
+
+            PLDC_2025_EXTRA_SIX.forEach(item => {
+                const existed = Boolean(state.data.questions[item.id]);
+                state.data.questions[item.id] = {
+                    id: item.id,
+                    folderId: targetFolderId,
+                    text: item.text,
+                    options: [...item.options],
+                    correctIndex: item.correctIndex,
+                    explanation: item.explanation || "",
+                    isBonus2025: true
+                };
+                if (!chap.questionIds.includes(item.id)) {
+                    chap.questionIds.push(item.id);
+                    addedCount++;
+                } else if (existed) {
+                    updatedCount++;
+                } else {
+                    addedCount++;
+                }
+            });
+
+            await saveSystemBundleToCloud(`Đã thêm/cập nhật 6 câu bổ sung PLĐC 2025-2026 (tổng đề hiện tại: ${chap.questionIds.length} câu, thanh tích lũy vẫn giữ 560 câu)!`);
+            renderApp();
+            alert(`✅ Đã bổ sung vào "${chap.title}"${folder ? ` (thư mục: ${folder.name})` : ''}\n• Thêm mới: ${addedCount} câu\n• Cập nhật sẵn: ${updatedCount} câu\n• KHÔNG thêm vào đề thi thử\n• Thanh tích lũy vẫn giữ nguyên 560 câu`);
+        }
+
+        async function removeAddPldc2025Six() {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const ids = PLDC_2025_EXTRA_SIX.map(x => x.id);
+            const idSet = new Set(ids);
+            let removedCount = 0;
+            ids.forEach(id => {
+                if (state.data.questions[id]) {
+                    delete state.data.questions[id];
+                    removedCount++;
+                }
+            });
+            (state.data.subjects || []).forEach(sub => {
+                (sub.chapters || []).forEach(chap => {
+                    if (Array.isArray(chap.questionIds)) {
+                        chap.questionIds = chap.questionIds.filter(qid => !idSet.has(qid));
+                    }
+                });
+            });
+            if (removedCount === 0) {
+                showToast("Không có câu bổ sung 2025 nào trong 6 câu này để xóa!", "info");
+                return;
+            }
+            await saveSystemBundleToCloud(`Đã xóa ${removedCount} câu bổ sung PLĐC 2025-2026 đã thêm!`);
+            renderApp();
+            alert(`🗑️ Đã xóa sạch ${removedCount} câu bổ sung (530, 545, 546, 548, 550, 551). Toàn bộ câu gốc khác giữ nguyên 100%!`);
+        }
+
+        function isPldc2025ExamResult(res) {
+            if (!res || res.isRetryWrongOnly) return false;
+            const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+            const isPldc = norm(res.subjectName).includes("phap luat dai cuong") || norm(res.subjectId).includes("pldc");
+            const is2025 = norm(res.examTitle).includes("2025");
+            return isPldc && is2025;
+        }
+
+        function renderPldc2025ResultNoticeCardHTML(res) {
+            if (!isPldc2025ExamResult(res)) return "";
+            const noticeText = String(state.data.pldc2025ResultNotice || "").trim();
+            if (!noticeText) return "";
+            return `
+                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-1.5">
+                    <div class="text-xs font-extrabold uppercase tracking-wide text-blue-800">Lưu ý</div>
+                    <div class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">${formatRichTextHTML(noticeText)}</div>
+                </div>
+            `;
+        }
+
+        async function savePldc2025ResultNotice() {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const input = document.getElementById("pldc-2025-result-notice-input");
+            if (!input) return;
+            state.data.pldc2025ResultNotice = input.value.trim();
+            await saveSystemBundleToCloud(state.data.pldc2025ResultNotice
+                ? "Đã lưu thông báo sau khi làm xong đề PLĐC 2025 - 2026!"
+                : "Đã tắt thông báo sau khi làm xong đề PLĐC 2025 - 2026!");
+            renderApp();
+        }
+
         async function deleteMockQuestion(sectionId, qId) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub || !sub.mockSections) return;
@@ -10004,6 +10247,9 @@
             loadAdminDailyStats,
             applyBatchPatch20261221,
             applyBatchPatch20261222,
+            applyAddPldc2025Six,
+            removeAddPldc2025Six,
+            savePldc2025ResultNotice,
             getTodayDateKeyVN,
             formatDateKeyVN,
             loadAdminVisitorsList,
