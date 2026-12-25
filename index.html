@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-25-v25-77";
+        const APP_BUILD_VERSION = "2026-12-25-v25-80";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1999,7 +1999,9 @@
                 subjects,
                 folders: Array.isArray(raw.folders) ? raw.folders : INITIAL_SYSTEM_DATA.folders,
                 questions: raw.questions && typeof raw.questions === "object" ? raw.questions : INITIAL_SYSTEM_DATA.questions,
-                questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {}
+                questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {},
+                pldc2025ResultNotice: typeof raw.pldc2025ResultNotice === "string" ? raw.pldc2025ResultNotice : "",
+                pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : ""
             };
         }
 
@@ -4442,6 +4444,7 @@
                 completedAt: completedAtText,
                 timestamp: nowTs,
                 isSavedToHistory: false,
+                isRetryWrongOnly: Boolean(s.isRetryWrongOnly),
                 questions: s.questions
             };
 
@@ -7858,10 +7861,14 @@
                                 Thông báo hiện ra sau khi làm xong đề 2025 - 2026 (PLĐC):
                             </label>
                             <textarea id="pldc-2025-result-notice-input" rows="2"
-                                placeholder="Nhập nội dung thông báo cho thí sinh sau khi nộp đề 2025 - 2026 (để trống nếu muốn ẩn)..."
+                                placeholder="Nhập nội dung lưu ý cho thí sinh sau khi nộp đề 2025 - 2026 (để trống nếu muốn ẩn)..."
                                 class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800">${escapeHTML(state.data.pldc2025ResultNotice || "")}</textarea>
+                            <input type="text" id="pldc-2025-result-notice-link-input"
+                                value="${escapeHTML(state.data.pldc2025ResultNoticeLink || "")}"
+                                placeholder="Đường dẫn nút Xem chi tiết (không bắt buộc, ví dụ: https://...)"
+                                class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800" />
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10.5px] text-indigo-700">Hỗ trợ xuống dòng và đường dẫn https://... (để trống rồi bấm Lưu để ẩn).</span>
+                                <span class="text-[10.5px] text-indigo-700">Hỗ trợ xuống dòng, dán link https://... trực tiếp, hoặc [chữ](link). Để trống cả 2 rồi bấm Lưu để ẩn.</span>
                                 <button type="button" onclick="savePldc2025ResultNotice()"
                                     class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-2xs shrink-0 transition">
                                     Lưu thông báo
@@ -9299,18 +9306,23 @@
   }
 ];
 
+        function _is20252026Label(text) {
+            const t = String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+            return /2025\s*[-–—\/]\s*2026/.test(t) || (t.includes("2025") && t.includes("2026"));
+        }
+
         function _findPldc2025Targets() {
             const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
             const sub = (state.data.subjects || []).find(s => norm(s.name).includes("phap luat dai cuong") || norm(s.shortName).includes("pldc"));
             if (!sub) return { sub: null, chap: null, folder: null };
-            const chap = (sub.chapters || []).find(c => norm(c.title).includes("2025"));
+            const chap = (sub.chapters || []).find(c => _is20252026Label(c.title));
             const rootFolder = (state.data.folders || []).find(f => f.parentId === null && (norm(f.name).includes("phap luat dai cuong") || norm(f.name).includes("pldc")));
             let folder = null;
             if (rootFolder) {
-                folder = (state.data.folders || []).find(f => f.parentId === rootFolder.id && norm(f.name).includes("2025"));
+                folder = (state.data.folders || []).find(f => f.parentId === rootFolder.id && _is20252026Label(f.name));
             }
             if (!folder) {
-                folder = (state.data.folders || []).find(f => norm(f.name).includes("2025") && f.parentId !== null);
+                folder = (state.data.folders || []).find(f => _is20252026Label(f.name) && f.parentId !== null);
             }
             if (!folder && chap && chap.questionIds && chap.questionIds.length > 0) {
                 const sampleQ = state.data.questions[chap.questionIds[0]];
@@ -9333,6 +9345,17 @@
             }
             if (!Array.isArray(chap.questionIds)) chap.questionIds = [];
             const targetFolderId = folder ? folder.id : (chap.folderId || null);
+            const extraIdSet = new Set(PLDC_2025_EXTRA_SIX.map(x => x.id));
+            let movedFromWrongChap = 0;
+            (state.data.subjects || []).forEach(s => {
+                (s.chapters || []).forEach(c => {
+                    if (c !== chap && Array.isArray(c.questionIds)) {
+                        const before = c.questionIds.length;
+                        c.questionIds = c.questionIds.filter(qid => !extraIdSet.has(qid));
+                        movedFromWrongChap += (before - c.questionIds.length);
+                    }
+                });
+            });
             let addedCount = 0;
             let updatedCount = 0;
 
@@ -9359,7 +9382,7 @@
 
             await saveSystemBundleToCloud(`Đã thêm/cập nhật 6 câu bổ sung PLĐC 2025-2026 (tổng đề hiện tại: ${chap.questionIds.length} câu, thanh tích lũy vẫn giữ 560 câu)!`);
             renderApp();
-            alert(`✅ Đã bổ sung vào "${chap.title}"${folder ? ` (thư mục: ${folder.name})` : ''}\n• Thêm mới: ${addedCount} câu\n• Cập nhật sẵn: ${updatedCount} câu\n• KHÔNG thêm vào đề thi thử\n• Thanh tích lũy vẫn giữ nguyên 560 câu`);
+            alert(`✅ Đã bổ sung vào "${chap.title}"${folder ? ` (thư mục: ${folder.name})` : ''}\n• Thêm mới: ${addedCount} câu\n• Cập nhật sẵn: ${updatedCount} câu${movedFromWrongChap > 0 ? `\n• Đã tự gỡ khỏi đề cũ (như 2024 - 2025): ${movedFromWrongChap} câu` : ''}\n• KHÔNG thêm vào đề thi thử\n• Thanh tích lũy vẫn giữ nguyên 560 câu`);
         }
 
         async function removeAddPldc2025Six() {
@@ -9396,18 +9419,34 @@
             if (!res || res.isRetryWrongOnly) return false;
             const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
             const isPldc = norm(res.subjectName).includes("phap luat dai cuong") || norm(res.subjectId).includes("pldc");
-            const is2025 = norm(res.examTitle).includes("2025");
-            return isPldc && is2025;
+            return isPldc && _is20252026Label(res.examTitle);
         }
 
         function renderPldc2025ResultNoticeCardHTML(res) {
             if (!isPldc2025ExamResult(res)) return "";
             const noticeText = String(state.data.pldc2025ResultNotice || "").trim();
-            if (!noticeText) return "";
+            const rawLink = String(state.data.pldc2025ResultNoticeLink || "").trim();
+            const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
+            if (!noticeText && !safeLink) return "";
             return `
-                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-1.5">
-                    <div class="text-xs font-extrabold uppercase tracking-wide text-blue-800">Lưu ý</div>
-                    <div class="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">${formatRichTextHTML(noticeText)}</div>
+                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
+                    <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span>Lưu ý</span>
+                    </div>
+                    ${noticeText ? `
+                        <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(noticeText)}</div>
+                    ` : ''}
+                    ${safeLink ? `
+                        <div class="pt-0.5">
+                            <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-2xs transition">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                                <span>Xem chi tiết</span>
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                        </div>
+                    ` : ''}
                 </div>
             `;
         }
@@ -9418,11 +9457,14 @@
                 return;
             }
             const input = document.getElementById("pldc-2025-result-notice-input");
+            const linkInput = document.getElementById("pldc-2025-result-notice-link-input");
             if (!input) return;
             state.data.pldc2025ResultNotice = input.value.trim();
-            await saveSystemBundleToCloud(state.data.pldc2025ResultNotice
-                ? "Đã lưu thông báo sau khi làm xong đề PLĐC 2025 - 2026!"
-                : "Đã tắt thông báo sau khi làm xong đề PLĐC 2025 - 2026!");
+            state.data.pldc2025ResultNoticeLink = linkInput ? linkInput.value.trim() : "";
+            const hasContent = Boolean(state.data.pldc2025ResultNotice || state.data.pldc2025ResultNoticeLink);
+            await saveSystemBundleToCloud(hasContent
+                ? "Đã lưu mục Lưu ý sau khi làm xong đề PLĐC 2025 - 2026!"
+                : "Đã tắt mục Lưu ý sau khi làm xong đề PLĐC 2025 - 2026!");
             renderApp();
         }
 
@@ -9711,12 +9753,22 @@
 
             let out = escapeHTML(protectedRaw);
 
-            // Links: [text](url)
+            // Links: [text](url) & bare https://... URLs
+            const linkTokens = [];
             out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, rawUrl) => {
                 const decodedUrl = rawUrl.replace(/&amp;/g, "&").trim();
                 const safeUrl = /^https?:\/\//i.test(decodedUrl) ? decodedUrl : ("https://" + decodedUrl.replace(/^\/+/, ""));
-                return `<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;" class="text-blue-600 font-bold underline hover:text-blue-800">${label}</a>`;
+                const key = `@@RICH_LINK_${linkTokens.length}@@`;
+                linkTokens.push(`<a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;" class="text-blue-600 font-bold underline hover:text-blue-800">${label}</a>`);
+                return key;
             });
+            out = out.replace(/https?:\/\/[^\s<>"'()]+/gi, (rawUrl) => {
+                const cleaned = rawUrl.replace(/[.,;:!?]+$/, "");
+                const trailing = rawUrl.slice(cleaned.length);
+                const decodedUrl = cleaned.replace(/&amp;/g, "&").trim();
+                return `<a href="${escapeHTML(decodedUrl)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;" class="text-blue-600 font-bold underline hover:text-blue-800 break-all">${cleaned}</a>${trailing}`;
+            });
+            out = out.replace(/@@RICH_LINK_(\d+)@@/g, (_, idx) => linkTokens[Number(idx)] || "");
 
             // Size tags: [size=sm|md|lg|xl]...[/size]
             const sizeClassMap = {
