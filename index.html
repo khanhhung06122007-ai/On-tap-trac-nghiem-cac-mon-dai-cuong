@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-28-v25-86";
+        const APP_BUILD_VERSION = "2026-12-28-v25-87";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -8394,8 +8394,13 @@
                                 <input type="text" id="admin-visitor-search-input"
                                     value="${escapeHTML(state.adminVisitorSearchQuery || "")}"
                                     oninput="onAdminVisitorSearchInput(this.value)"
+                                    onkeydown="if(event.key==='Enter'){event.preventDefault(); onAdminVisitorSearchInput(this.value);}"
                                     placeholder="Tra cứu theo họ tên, ngành học hoặc mã máy..."
                                     class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:outline-none text-xs text-slate-800" />
+                                <button type="button" onclick="onAdminVisitorSearchInput(document.getElementById('admin-visitor-search-input')?.value || '')"
+                                    class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shrink-0 transition">
+                                    Tìm
+                                </button>
                                 <span id="admin-visitor-search-count" class="text-[11px] font-bold text-blue-700 shrink-0"></span>
                             </div>
                             <div id="admin-visitor-list-rows" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
@@ -8511,8 +8516,13 @@
                                         <input type="text" id="admin-subject-learners-search-input"
                                             value="${escapeHTML(state.adminSubjectLearnerSearchQuery || "")}"
                                             oninput="onAdminSubjectLearnerSearchInput(this.value)"
+                                            onkeydown="if(event.key==='Enter'){event.preventDefault(); onAdminSubjectLearnerSearchInput(this.value);}"
                                             placeholder="Tra cứu theo họ tên, ngành học hoặc mã máy..."
                                             class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800" />
+                                        <button type="button" onclick="onAdminSubjectLearnerSearchInput(document.getElementById('admin-subject-learners-search-input')?.value || '')"
+                                            class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 transition">
+                                            Tìm
+                                        </button>
                                         <span id="admin-subject-learners-count" class="text-[11px] font-bold text-indigo-700 shrink-0"></span>
                                     </div>
                                     <div id="admin-subject-learners-rows" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
