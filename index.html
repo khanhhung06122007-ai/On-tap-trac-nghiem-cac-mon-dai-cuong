@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-28-v25-85";
+        const APP_BUILD_VERSION = "2026-12-28-v25-86";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -10675,6 +10675,12 @@
             applyAddPldc2025Six,
             removeAddPldc2025Six,
             savePldc2025ResultNotice,
+            toggleAdminSubjectLearners,
+            refreshAdminSubjectLearners,
+            computeUniqueLearnersBySubject,
+            deleteAdminLearner,
+            onAdminVisitorSearchInput,
+            onAdminSubjectLearnerSearchInput,
             getTodayDateKeyVN,
             formatDateKeyVN,
             loadAdminVisitorsList,
