@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-27-v25-82";
+        const APP_BUILD_VERSION = "2026-12-28-v25-85";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1582,6 +1582,12 @@
             cloudSubmissions: [],
             adminStatsLoaded: false,
             adminShowLinkStats: false,
+            adminShowSubjectLearners: false,
+            adminSubjectLearnersLoading: false,
+            adminSelectedStatsSubjectId: "",
+            adminSubjectLearnerFilter: "all",
+            adminVisitorSearchQuery: "",
+            adminSubjectLearnerSearchQuery: "",
             adminShowVisitorList: false,
             adminVisitorsListLoaded: false,
             adminVisitorsList: [],
@@ -1613,6 +1619,31 @@
             const name = (prof.name || "").trim();
             const major = (prof.major || "").trim();
             return Boolean(name && name !== "Thí sinh ẩn danh" && major);
+        }
+
+        function enforceProfileResetIfNeeded(remoteResetMap = null) {
+            try {
+                const map = (remoteResetMap && typeof remoteResetMap === "object")
+                    ? remoteResetMap
+                    : (state.data && state.data.profileResetMap && typeof state.data.profileResetMap === "object"
+                        ? state.data.profileResetMap
+                        : null);
+                if (!map) return false;
+                const devId = getOrCreateDeviceId();
+                const resetAt = Number(map[devId] || 0);
+                if (!resetAt) return false;
+                const prof = getStudentProfile();
+                if (!prof) return false;
+                const savedAt = Number(prof.savedAt || 0);
+                if (resetAt >= savedAt) {
+                    localStorage.removeItem(LOCAL_KEYS.STUDENT_PROFILE);
+                    syncHeaderState();
+                    openWelcomeProfileModal(false);
+                    showToast("Thông tin người học đã được đặt lại. Vui lòng nhập lại họ tên và ngành học!", "info");
+                    return true;
+                }
+            } catch (e) {}
+            return false;
         }
 
         function openWelcomeProfileModal(isEditing = false) {
@@ -1786,7 +1817,7 @@
                 return;
             }
             const avatarIdx = typeof state.selectedAvatarIdx === "number" ? state.selectedAvatarIdx : 0;
-            localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major, avatarIdx }));
+            localStorage.setItem(LOCAL_KEYS.STUDENT_PROFILE, JSON.stringify({ name, major, avatarIdx, savedAt: Date.now() }));
             syncProfileChangeToHallOfFame(name, major, avatarIdx);
             recordUniqueVisitorToCloud(name, major);
             const modal = document.getElementById("welcome-profile-modal");
@@ -1828,6 +1859,10 @@
                     const remoteUpdatedAt = metaSnap.exists() ? (metaSnap.data().updatedAt || 0) : 0;
 
                     const remoteMeta = metaSnap.exists() ? (metaSnap.data() || {}) : null;
+                    if (remoteMeta && remoteMeta.profileResetMap) {
+                        state.data.profileResetMap = { ...(state.data.profileResetMap || {}), ...remoteMeta.profileResetMap };
+                        enforceProfileResetIfNeeded(remoteMeta.profileResetMap);
+                    }
                     if (hasLocalCache && remoteUpdatedAt && remoteUpdatedAt === state.data.updatedAt) {
                         localStorage.setItem(LOCAL_KEYS.CACHE_TIME, String(Date.now()));
                     } else if (hasLocalCache && state.data.updatedAt && remoteUpdatedAt && state.data.updatedAt > remoteUpdatedAt) {
@@ -1846,7 +1881,8 @@
 
                 state.isCloudReady = true;
                 updateCloudIndicator(true);
-                if (isValidStudentProfile(getStudentProfile())) recordUniqueVisitorToCloud();
+                const wasProfileReset = enforceProfileResetIfNeeded();
+                if (!wasProfileReset && isValidStudentProfile(getStudentProfile())) recordUniqueVisitorToCloud();
             } catch (err) {
                 console.warn("Đang dùng bộ nhớ đệm cục bộ:", err);
                 state.isCloudReady = false;
@@ -2001,7 +2037,8 @@
                 questions: raw.questions && typeof raw.questions === "object" ? raw.questions : INITIAL_SYSTEM_DATA.questions,
                 questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {},
                 pldc2025ResultNotice: typeof raw.pldc2025ResultNotice === "string" ? raw.pldc2025ResultNotice : "",
-                pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : ""
+                pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : "",
+                profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {}
             };
         }
 
@@ -2279,7 +2316,8 @@
                         setDoc(doc(db, "lt560_config", "meta"), {
                             updatedAt: state.data.updatedAt,
                             questionChunkCount: chunks.length,
-                            chunkHashes
+                            chunkHashes,
+                            profileResetMap: state.data.profileResetMap || {}
                         })
                     );
                     await Promise.all(writePromises);
@@ -2495,10 +2533,41 @@
         // ===================================================================
         // 7. CHI TIẾT HỌC PHẦN (THI THỬ TỰ ĐỘNG KHÔNG CẦN NÚT XÁO TRỘN + 3 THẺ LỚN)
         // ===================================================================
+        const _recordedSubjectVisitsThisTab = new Set();
+        function recordSubjectVisitToCloud(subjectId) {
+            try {
+                if (!db || !subjectId) return;
+                if (_recordedSubjectVisitsThisTab.has(subjectId)) return;
+                _recordedSubjectVisitsThisTab.add(subjectId);
+                const prof = getStudentProfile();
+                const devId = getOrCreateDeviceId();
+                const nowTs = Date.now();
+                const payload = {
+                    isVisitorRecord: true,
+                    deviceId: devId,
+                    timestamp: nowTs,
+                    timeText: new Date(nowTs).toLocaleString("vi-VN"),
+                    subjectVisits: {
+                        [subjectId]: {
+                            at: nowTs,
+                            timeText: new Date(nowTs).toLocaleString("vi-VN")
+                        }
+                    }
+                };
+                if (prof && isValidStudentProfile(prof)) {
+                    payload.name = prof.name;
+                    payload.major = prof.major || "";
+                }
+                setDoc(doc(db, "lt560_stats", "visitor_" + devId), payload, { merge: true }).catch(() => {});
+                queueDailyMetric({ writes: 1 });
+            } catch (e) {}
+        }
+
         function openSubject(subjectId, tab = null) {
             if (db && !state.globalHallOfFameLoaded) {
                 loadGlobalHallOfFame();
             }
+            recordSubjectVisitToCloud(subjectId);
             pushNavHistory();
             state.activeSubjectId = subjectId;
             state.activeSubjectTab = tab;
@@ -5780,6 +5849,177 @@
             }
         }
 
+        async function deleteAdminLearner(deviceId, learnerName = "") {
+            if (!state.isAdmin) {
+                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
+                return;
+            }
+            const devId = String(deviceId || "").trim();
+            if (!devId) {
+                showToast("Không tìm thấy mã thiết bị của người học này!", "error");
+                return;
+            }
+            const displayName = learnerName || "Thí sinh ẩn danh";
+            const ok = confirm(
+                `Xóa người học "${displayName}" (${devId})?\n\n` +
+                `• Thông tin đã nhập (họ tên, ngành học) của người học sẽ bị xóa.\n` +
+                `• Khi vào lại web, người học phải nhập lại tên và thông tin mới.\n` +
+                `• Tiến trình học tập, câu đã làm đúng/sai và lịch sử làm bài VẪN GIỮ NGUYÊN 100%.`
+            );
+            if (!ok) return;
+
+            try {
+                if (db) {
+                    await deleteDoc(doc(db, "lt560_stats", "visitor_" + devId));
+                }
+                if (!state.data.profileResetMap || typeof state.data.profileResetMap !== "object") {
+                    state.data.profileResetMap = {};
+                }
+                state.data.profileResetMap[devId] = Date.now();
+                state.adminVisitorsList = (state.adminVisitorsList || []).filter(item => String(item.deviceId || "").trim() !== devId);
+                await saveSystemBundleToCloud(`Đã xóa người học "${displayName}" (tiến trình học tập vẫn giữ nguyên)!`);
+                if (getOrCreateDeviceId() === devId) {
+                    enforceProfileResetIfNeeded(state.data.profileResetMap);
+                }
+                renderApp();
+            } catch (e) {
+                console.error("Lỗi xóa người học:", e);
+                showToast("Không thể xóa người học: " + (e?.message || "Lỗi kết nối Firebase."), "error");
+            }
+        }
+
+        async function toggleAdminSubjectLearners() {
+            state.adminShowSubjectLearners = !state.adminShowSubjectLearners;
+            if (!state.adminSelectedStatsSubjectId && (state.data.subjects || []).length > 0) {
+                state.adminSelectedStatsSubjectId = state.data.subjects[0].id;
+            }
+            renderApp();
+            if (state.adminShowSubjectLearners && (!state.adminVisitorsListLoaded || !state.cloudSubmissionsLoaded)) {
+                await refreshAdminSubjectLearners(false);
+            }
+        }
+
+        async function refreshAdminSubjectLearners(force = true) {
+            if (!db) return;
+            state.adminSubjectLearnersLoading = true;
+            renderApp();
+            try {
+                await Promise.all([
+                    loadAdminVisitorsList(force),
+                    loadCloudSubmissionsOnce(force)
+                ]);
+            } catch (e) {} finally {
+                state.adminSubjectLearnersLoading = false;
+                if (state.view === "admin") renderApp();
+            }
+        }
+
+        function computeUniqueLearnersBySubject() {
+            const bySubject = {};
+            const normName = s => String(s || "").trim().toLowerCase();
+            (state.data.subjects || []).forEach(sub => {
+                bySubject[sub.id] = new Map();
+            });
+
+            // 1) From visitor_<deviceId>.subjectVisits (includes people who opened the subject even without submitting)
+            (state.adminVisitorsList || []).forEach(v => {
+                const sv = v && v.subjectVisits && typeof v.subjectVisits === "object" ? v.subjectVisits : null;
+                if (!sv) return;
+                const devId = String(v.deviceId || "").trim();
+                const name = String(v.name || "Thí sinh ẩn danh").trim() || "Thí sinh ẩn danh";
+                const major = String(v.major || "").trim();
+                const key = devId || ("name:" + normName(name));
+                Object.entries(sv).forEach(([subId, info]) => {
+                    if (!bySubject[subId]) return;
+                    const at = Number(info?.at || v.timestamp || 0);
+                    const timeText = String(info?.timeText || v.timeText || "");
+                    const existing = bySubject[subId].get(key);
+                    if (!existing) {
+                        bySubject[subId].set(key, {
+                            key, deviceId: devId, name, major, attempts: 0, lastAt: at, lastTimeText: timeText
+                        });
+                    } else if (at > existing.lastAt) {
+                        existing.lastAt = at;
+                        existing.lastTimeText = timeText;
+                        if (existing.name === "Thí sinh ẩn danh" && name !== "Thí sinh ẩn danh") existing.name = name;
+                        if (!existing.major && major) existing.major = major;
+                    }
+                });
+            });
+
+            // 2) From existing submissions (deduplicated strictly by deviceId so 1 account with 10 attempts = 1 learner)
+            (state.cloudSubmissions || []).forEach(subm => {
+                const subId = String(subm.subjectId || "").trim();
+                if (!subId || !bySubject[subId]) return;
+                const devId = String(subm.deviceId || "").trim();
+                const name = String(subm.studentName || "Thí sinh ẩn danh").trim() || "Thí sinh ẩn danh";
+                const major = String(subm.studentMajor || "").trim();
+                const key = devId || ("name:" + normName(name));
+                const at = Number(subm.timestamp || 0);
+                const timeText = String(subm.completedAt || "");
+                const existing = bySubject[subId].get(key);
+                if (!existing) {
+                    bySubject[subId].set(key, {
+                        key, deviceId: devId, name, major, attempts: 1, lastAt: at, lastTimeText: timeText
+                    });
+                } else {
+                    existing.attempts += 1;
+                    if (at > existing.lastAt) {
+                        existing.lastAt = at;
+                        existing.lastTimeText = timeText;
+                    }
+                    if (existing.name === "Thí sinh ẩn danh" && name !== "Thí sinh ẩn danh") existing.name = name;
+                    if (!existing.major && major) existing.major = major;
+                }
+            });
+
+            const result = {};
+            Object.keys(bySubject).forEach(subId => {
+                const arr = Array.from(bySubject[subId].values());
+                arr.sort((a, b) => (b.attempts - a.attempts) || (b.lastAt - a.lastAt));
+                result[subId] = arr;
+            });
+            return result;
+        }
+
+        function _normalizeAdminSearchText(str) {
+            return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+        }
+
+        function onAdminVisitorSearchInput(val) {
+            state.adminVisitorSearchQuery = String(val || "");
+            const q = _normalizeAdminSearchText(state.adminVisitorSearchQuery);
+            const rows = document.querySelectorAll("#admin-visitor-list-rows [data-learner-search]");
+            let visible = 0;
+            rows.forEach(row => {
+                const hay = row.getAttribute("data-learner-search") || "";
+                const match = !q || hay.includes(q);
+                row.style.display = match ? "" : "none";
+                if (match) visible++;
+            });
+            const emptyEl = document.getElementById("admin-visitor-search-empty");
+            if (emptyEl) emptyEl.style.display = (rows.length > 0 && visible === 0) ? "" : "none";
+            const countEl = document.getElementById("admin-visitor-search-count");
+            if (countEl) countEl.textContent = q ? `Khớp ${visible}/${rows.length} người` : "";
+        }
+
+        function onAdminSubjectLearnerSearchInput(val) {
+            state.adminSubjectLearnerSearchQuery = String(val || "");
+            const q = _normalizeAdminSearchText(state.adminSubjectLearnerSearchQuery);
+            const rows = document.querySelectorAll("#admin-subject-learners-rows [data-learner-search]");
+            let visible = 0;
+            rows.forEach(row => {
+                const hay = row.getAttribute("data-learner-search") || "";
+                const match = !q || hay.includes(q);
+                row.style.display = match ? "" : "none";
+                if (match) visible++;
+            });
+            const emptyEl = document.getElementById("admin-subject-learners-empty");
+            if (emptyEl) emptyEl.style.display = (rows.length > 0 && visible === 0) ? "" : "none";
+            const countEl = document.getElementById("admin-subject-learners-count");
+            if (countEl) countEl.textContent = q ? `Khớp ${visible}/${rows.length} người` : "";
+        }
+
         async function setAdminVisitorFilter(filterMode) {
             state.adminVisitorFilter = filterMode;
             if (filterMode === "no_attempt" && !state.adminSubmitterIds) {
@@ -8150,13 +8390,24 @@
                                         class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Làm mới</button>
                                 </div>
                             </div>
-                            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="admin-visitor-search-input"
+                                    value="${escapeHTML(state.adminVisitorSearchQuery || "")}"
+                                    oninput="onAdminVisitorSearchInput(this.value)"
+                                    placeholder="Tra cứu theo họ tên, ngành học hoặc mã máy..."
+                                    class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:outline-none text-xs text-slate-800" />
+                                <span id="admin-visitor-search-count" class="text-[11px] font-bold text-blue-700 shrink-0"></span>
+                            </div>
+                            <div id="admin-visitor-list-rows" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
                                 ${state.adminSubmitterCheckLoading ? `<p class="p-4 text-center text-xs font-bold text-slate-500">Đang lọc những bạn chưa làm bài nào...</p>` : displayedVisitors.map((v, idx) => {
                                     const devArg = escapeHTML(v.deviceId || "").replace(/'/g, "&#39;");
                                     const nameArg = escapeHTML(v.name || "Thí sinh ẩn danh").replace(/'/g, "&#39;");
                                     const majorArg = escapeHTML(v.major || "").replace(/'/g, "&#39;");
+                                    const searchHay = escapeHTML(_normalizeAdminSearchText(`${v.name || ""} ${v.major || ""} ${v.deviceId || ""}`));
+                                    const curQ = _normalizeAdminSearchText(state.adminVisitorSearchQuery || "");
+                                    const isHidden = curQ && !searchHay.includes(curQ);
                                     return `
-                                    <button type="button" onclick="openAdminAccountInspector('${devArg}', '${nameArg}', '${majorArg}')"
+                                    <div data-learner-search="${searchHay}" style="${isHidden ? 'display:none;' : ''}" onclick="openAdminAccountInspector('${devArg}', '${nameArg}', '${majorArg}')"
                                         class="w-full text-left px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-blue-50/70 transition cursor-pointer">
                                         <div class="flex items-center gap-2 min-w-0">
                                             <span class="w-6 h-6 rounded-full ${v.name === 'Thí sinh ẩn danh' ? 'bg-slate-200 text-slate-700' : 'bg-blue-100 text-blue-800'} font-extrabold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
@@ -8165,16 +8416,138 @@
                                                 <div class="text-[11px] text-slate-500 truncate">${v.major ? escapeHTML(v.major) + ' • ' : ''}<span class="font-mono">${escapeHTML(v.deviceId || '')}</span></div>
                                             </div>
                                         </div>
-                                        <div class="flex items-center gap-2 shrink-0">
-                                            <span class="text-[11px] text-slate-400">${escapeHTML(v.timeText || '')}</span>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <span class="text-[11px] text-slate-400 mr-0.5">${escapeHTML(v.timeText || '')}</span>
                                             <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px]">Xem bài</span>
+                                            <button type="button" onclick="event.stopPropagation(); deleteAdminLearner('${devArg}', '${nameArg}')"
+                                                title="Xóa người học và đặt lại thông tin (giữ nguyên tiến trình học)"
+                                                class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px] transition">
+                                                Xóa
+                                            </button>
                                         </div>
-                                    </button>
+                                    </div>
                                     `;
                                 }).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? (state.adminVisitorFilter === 'today' ? 'Chưa có trình duyệt nào vào web trong hôm nay.' : (state.adminVisitorFilter === 'no_attempt' ? 'Tất cả người trong danh sách đều đã làm ít nhất 1 bài.' : 'Chưa có dữ liệu tên người truy cập mới.')) : 'Đang tải danh sách...'}</p>`}
+                                <p id="admin-visitor-search-empty" style="display:none;" class="p-4 text-center text-xs text-slate-400">Không tìm thấy người học khớp tên hoặc ngành đã nhập.</p>
                             </div>
                         </div>
                     `; })() : ''}
+
+                    <div class="bg-white rounded-2xl border border-indigo-200 p-3.5 sm:p-4 shadow-xs space-y-3">
+                        <div onclick="toggleAdminSubjectLearners()" class="flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase text-indigo-800">Thống kê người học theo từng học phần</div>
+                                <div class="text-[11px] text-indigo-600 mt-0.5">
+                                    Đếm mỗi tài khoản/thiết bị đúng 1 lần (dù làm nhiều lượt), kèm họ tên & số lượt làm bài.
+                                </div>
+                            </div>
+                            <button type="button" onclick="event.stopPropagation(); toggleAdminSubjectLearners()"
+                                class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold shrink-0 transition">
+                                ${state.adminShowSubjectLearners ? 'Thu gọn ▲' : 'Xem theo học phần ▼'}
+                            </button>
+                        </div>
+
+                        ${state.adminShowSubjectLearners ? (() => {
+                            if (state.adminSubjectLearnersLoading) {
+                                return `<p class="p-4 text-center text-xs font-bold text-slate-500">Đang tổng hợp danh sách người học theo học phần...</p>`;
+                            }
+                            const grouped = computeUniqueLearnersBySubject();
+                            const subjects = state.data.subjects || [];
+                            const activeSubId = state.adminSelectedStatsSubjectId && grouped[state.adminSelectedStatsSubjectId]
+                                ? state.adminSelectedStatsSubjectId
+                                : (subjects[0] ? subjects[0].id : "");
+                            const allLearners = grouped[activeSubId] || [];
+                            const attemptedCount = allLearners.filter(x => x.attempts > 0).length;
+                            const viewOnlyCount = allLearners.filter(x => x.attempts === 0).length;
+                            const filter = state.adminSubjectLearnerFilter || "all";
+                            const visibleLearners = filter === "attempted"
+                                ? allLearners.filter(x => x.attempts > 0)
+                                : (filter === "view_only" ? allLearners.filter(x => x.attempts === 0) : allLearners);
+                            const activeSub = subjects.find(s => s.id === activeSubId);
+                            return `
+                                <div class="pt-2 border-t border-indigo-100 space-y-3">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                                        ${subjects.map(sub => {
+                                            const list = grouped[sub.id] || [];
+                                            const isAct = sub.id === activeSubId;
+                                            return `
+                                                <button type="button" onclick="state.adminSelectedStatsSubjectId = '${escapeHTML(sub.id).replace(/'/g, "&#39;")}'; renderApp();"
+                                                    class="text-left p-3 rounded-xl border-2 transition ${isAct ? 'bg-indigo-50 border-indigo-500 shadow-2xs' : 'bg-slate-50 border-slate-200 hover:border-indigo-300'}">
+                                                    <div class="text-xs font-extrabold ${isAct ? 'text-indigo-900' : 'text-slate-800'} line-clamp-1">${escapeHTML(sub.name)}</div>
+                                                    <div class="mt-1 flex items-center justify-between gap-2">
+                                                        <span class="text-lg font-black ${isAct ? 'text-indigo-700' : 'text-slate-900'}">${list.length} người</span>
+                                                        <span class="text-[10px] font-bold text-slate-500">${list.filter(x => x.attempts > 0).length} đã làm</span>
+                                                    </div>
+                                                </button>
+                                            `;
+                                        }).join("")}
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="text-xs font-extrabold text-slate-900">
+                                            ${activeSub ? escapeHTML(activeSub.name) : ''} <span class="text-indigo-700">(${allLearners.length} người)</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <button type="button" onclick="state.adminSubjectLearnerFilter = 'all'; renderApp();"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${filter === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                                                Tất cả (${allLearners.length})
+                                            </button>
+                                            <button type="button" onclick="state.adminSubjectLearnerFilter = 'attempted'; renderApp();"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${filter === 'attempted' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">
+                                                Đã làm bài (${attemptedCount})
+                                            </button>
+                                            <button type="button" onclick="state.adminSubjectLearnerFilter = 'view_only'; renderApp();"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${filter === 'view_only' ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+                                                Chỉ xem (${viewOnlyCount})
+                                            </button>
+                                            <button type="button" onclick="refreshAdminSubjectLearners(true)"
+                                                class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold">
+                                                Làm mới
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <input type="text" id="admin-subject-learners-search-input"
+                                            value="${escapeHTML(state.adminSubjectLearnerSearchQuery || "")}"
+                                            oninput="onAdminSubjectLearnerSearchInput(this.value)"
+                                            placeholder="Tra cứu theo họ tên, ngành học hoặc mã máy..."
+                                            class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800" />
+                                        <span id="admin-subject-learners-count" class="text-[11px] font-bold text-indigo-700 shrink-0"></span>
+                                    </div>
+                                    <div id="admin-subject-learners-rows" class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl">
+                                        ${visibleLearners.map((u, idx) => {
+                                            const devArg = escapeHTML(u.deviceId || "").replace(/'/g, "&#39;");
+                                            const nameArg = escapeHTML(u.name || "Thí sinh ẩn danh").replace(/'/g, "&#39;");
+                                            const majorArg = escapeHTML(u.major || "").replace(/'/g, "&#39;");
+                                            const searchHay = escapeHTML(_normalizeAdminSearchText(`${u.name || ""} ${u.major || ""} ${u.deviceId || ""}`));
+                                            const curQ = _normalizeAdminSearchText(state.adminSubjectLearnerSearchQuery || "");
+                                            const isHidden = curQ && !searchHay.includes(curQ);
+                                            return `
+                                                <div data-learner-search="${searchHay}" style="${isHidden ? 'display:none;' : ''}" onclick="if ('${devArg}') openAdminAccountInspector('${devArg}', '${nameArg}', '${majorArg}')"
+                                                    class="w-full text-left px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-indigo-50/60 transition cursor-pointer">
+                                                    <div class="flex items-center gap-2 min-w-0">
+                                                        <span class="w-6 h-6 rounded-full ${u.name === 'Thí sinh ẩn danh' ? 'bg-slate-200 text-slate-700' : 'bg-indigo-100 text-indigo-800'} font-extrabold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                                                        <div class="min-w-0">
+                                                            <div class="font-extrabold text-indigo-800 truncate">${escapeHTML(u.name || 'Thí sinh ẩn danh')}</div>
+                                                            <div class="text-[11px] text-slate-500 truncate">${u.major ? escapeHTML(u.major) + ' • ' : ''}<span class="font-mono">${escapeHTML(u.deviceId || 'không có mã máy')}</span></div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5 shrink-0">
+                                                        <span class="text-[11px] text-slate-400">${escapeHTML(u.lastTimeText || '')}</span>
+                                                        ${u.attempts > 0
+                                                            ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">${u.attempts} lượt làm</span>`
+                                                            : `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">Chỉ xem</span>`}
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join("") || `<p class="p-4 text-center text-xs text-slate-400">Chưa có người học nào trong mục này.</p>`}
+                                        <p id="admin-subject-learners-empty" style="display:none;" class="p-4 text-center text-xs text-slate-400">Không tìm thấy người học khớp tên hoặc ngành đã nhập.</p>
+                                    </div>
+                                </div>
+                            `;
+                        })() : ''}
+                    </div>
 
                     ${state.adminShowLinkStats ? `
                         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 screen-enter">
