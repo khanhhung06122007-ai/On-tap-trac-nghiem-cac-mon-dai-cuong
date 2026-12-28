@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-28-v25-88";
+        const APP_BUILD_VERSION = "2026-12-28-v25-89";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1547,6 +1547,7 @@
             // Màn hình kết quả sau khi nộp
             currentResult: null,
             resultFilter: "all",
+            resultMapExpandedMobile: false,
 
             // Lịch sử làm bài cá nhân & tra cứu
             localHistory: [],
@@ -4666,7 +4667,7 @@
                 }).join("");
 
                 return `
-                    <div class="bg-white rounded-2xl border-2 ${isQuestionRight ? 'border-emerald-200' : 'border-red-200'} p-4 sm:p-5 shadow-xs space-y-3">
+                    <div id="result-q-card-${q.sessionDisplayIndex}" class="scroll-mt-20 transition-all duration-300 bg-white rounded-2xl border-2 ${isQuestionRight ? 'border-emerald-200' : 'border-red-200'} p-4 sm:p-5 shadow-xs space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="px-2.5 py-0.5 rounded-lg font-extrabold text-xs ${isQuestionRight ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
                                 Câu ${q.sessionDisplayIndex} • ${isQuestionRight ? 'Làm đúng' : (q.userAnswer === null ? 'Bỏ trống' : 'Làm sai')}
@@ -4685,8 +4686,49 @@
                 `;
             }).join("");
 
+            const mapSource = isOriginalView
+                ? [...res.questions]
+                    .map((q, idx) => ({ ...q, sessionDisplayIndex: q.originalOrder || (idx + 1) }))
+                    .sort((a, b) => a.sessionDisplayIndex - b.sessionDisplayIndex)
+                : res.questions.map((q, idx) => ({ ...q, sessionDisplayIndex: idx + 1 }));
+
+            const mapRightCount = mapSource.filter(q =>
+                res.mode === "practice" ? (q.userAnswer !== null && !q.everWrongInPractice) : q.userAnswer === q.correctIndex
+            ).length;
+            const mapWrongCount = mapSource.length - mapRightCount;
+
+            const answerMapButtonsHTML = mapSource.map(q => {
+                const isR = res.mode === "practice"
+                    ? (q.userAnswer !== null && !q.everWrongInPractice)
+                    : q.userAnswer === q.correctIndex;
+                const btnCls = isR
+                    ? "bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600"
+                    : "bg-red-500 hover:bg-red-600 text-white border-red-600";
+                const statusTitle = isR ? "Đúng" : (q.userAnswer === null ? "Bỏ trống (Sai)" : "Sai");
+                return `
+                    <button type="button" onclick="jumpToResultQuestion(${q.sessionDisplayIndex})"
+                        title="Câu ${q.sessionDisplayIndex} — ${statusTitle}"
+                        class="h-8 rounded-lg border font-extrabold text-xs flex items-center justify-center transition shadow-2xs active:scale-95 ${btnCls}">
+                        ${q.sessionDisplayIndex}
+                    </button>
+                `;
+            }).join("");
+
+            const answerMapLegendHTML = `
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-600">
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+                        Đúng (${mapRightCount})
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded bg-red-500 inline-block"></span>
+                        Sai (${mapWrongCount})
+                    </span>
+                </div>
+            `;
+
             return `
-                <div class="max-w-4xl mx-auto space-y-5 screen-enter">
+                <div class="max-w-6xl mx-auto space-y-5 screen-enter">
                     <div class="bg-white rounded-2xl border-2 border-blue-700 overflow-hidden shadow-md">
                         <div class="bg-gradient-to-r from-blue-800 via-indigo-700 to-red-600 px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -4741,27 +4783,69 @@
 
                     ${renderPldc2025ResultNoticeCardHTML(res)}
 
-                    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center gap-2">
-                        <button onclick="setResultFilter('all')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
-                            Tất cả câu (${res.totalQuestions})
+                    <!-- Thanh thu gọn Bảng đáp án chỉ hiện trên điện thoại -->
+                    <div class="lg:hidden sticky top-2 z-20 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
+                        <button type="button" onclick="toggleResultMapMobile()"
+                            class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xs font-extrabold text-slate-900">Bảng đáp án</span>
+                                <span class="text-[11px] font-bold text-emerald-700">${mapRightCount} đúng</span>
+                                <span class="text-slate-300">•</span>
+                                <span class="text-[11px] font-bold text-red-600">${mapWrongCount} sai</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-extrabold shrink-0">
+                                ${state.resultMapExpandedMobile ? 'Thu gọn ▲' : 'Mở bảng ▼'}
+                            </span>
                         </button>
-                        <button onclick="setResultFilter('correct')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
-                            Câu hỏi đúng (${res.correctCount})
-                        </button>
-                        <button onclick="setResultFilter('wrong')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'wrong' ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-700 hover:bg-red-50'}">
-                            Câu hỏi sai (${wrongQuestionsList.length})
-                        </button>
-                        <button onclick="setResultFilter('original')"
-                            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'original' ? 'bg-slate-900 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
-                            Xem đề gốc không đổi thứ tự
-                        </button>
+                        ${state.resultMapExpandedMobile ? `
+                            <div class="px-3.5 pb-3.5 pt-1 border-t border-slate-100 space-y-2.5 max-h-60 overflow-y-auto">
+                                ${answerMapLegendHTML}
+                                <div class="grid grid-cols-7 sm:grid-cols-10 gap-1.5">
+                                    ${answerMapButtonsHTML}
+                                </div>
+                            </div>
+                        ` : ''}
                     </div>
 
-                    <div class="space-y-3.5">
-                        ${reviewCardsHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Không có câu hỏi nào trong mục lọc này.</div>'}
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        <div class="lg:col-span-9 space-y-3.5 min-w-0">
+                            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs flex flex-wrap items-center gap-2">
+                                <button onclick="setResultFilter('all')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'all' ? 'bg-blue-700 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                                    Tất cả câu (${res.totalQuestions})
+                                </button>
+                                <button onclick="setResultFilter('correct')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50'}">
+                                    Câu hỏi đúng (${res.correctCount})
+                                </button>
+                                <button onclick="setResultFilter('wrong')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'wrong' ? 'bg-red-600 text-white' : 'bg-white border border-red-200 text-red-700 hover:bg-red-50'}">
+                                    Câu hỏi sai (${wrongQuestionsList.length})
+                                </button>
+                                <button onclick="setResultFilter('original')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${state.resultFilter === 'original' ? 'bg-slate-900 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                                    Xem đề gốc không đổi thứ tự
+                                </button>
+                            </div>
+
+                            <div class="space-y-3.5">
+                                ${reviewCardsHTML || '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Không có câu hỏi nào trong mục lọc này.</div>'}
+                            </div>
+                        </div>
+
+                        <!-- Bảng đáp án cố định bên phải trên máy tính -->
+                        <aside class="hidden lg:block lg:col-span-3 lg:sticky lg:top-4 lg:self-start">
+                            <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 shadow-xs space-y-3 max-h-[calc(100vh-2rem)] overflow-y-auto">
+                                <div class="space-y-1">
+                                    <div class="text-sm font-extrabold text-slate-900">Bảng đáp án</div>
+                                    <p class="text-[11px] text-slate-500">Nhấn số câu để nhảy nhanh đến đáp án & hướng dẫn giải.</p>
+                                </div>
+                                ${answerMapLegendHTML}
+                                <div class="grid grid-cols-5 gap-1.5 pt-1 border-t border-slate-100">
+                                    ${answerMapButtonsHTML}
+                                </div>
+                            </div>
+                        </aside>
                     </div>
                 </div>
             `;
@@ -4780,6 +4864,39 @@
         function setResultFilter(filter) {
             state.resultFilter = filter;
             renderApp();
+        }
+
+        function toggleResultMapMobile() {
+            state.resultMapExpandedMobile = !state.resultMapExpandedMobile;
+            renderApp();
+        }
+
+        function jumpToResultQuestion(displayNum) {
+            const scrollAndHighlight = () => {
+                const card = document.getElementById(`result-q-card-${displayNum}`);
+                if (!card) return false;
+                card.scrollIntoView({ behavior: "smooth", block: "start" });
+                card.classList.add("ring-4", "ring-blue-400/70");
+                setTimeout(() => {
+                    card.classList.remove("ring-4", "ring-blue-400/70");
+                }, 1200);
+                return true;
+            };
+
+            const isMobile = window.innerWidth < 1024;
+            const targetVisible = Boolean(document.getElementById(`result-q-card-${displayNum}`));
+            if (!targetVisible) {
+                state.resultFilter = "all";
+                if (isMobile) state.resultMapExpandedMobile = false;
+                renderApp();
+                setTimeout(scrollAndHighlight, 60);
+            } else if (isMobile && state.resultMapExpandedMobile) {
+                state.resultMapExpandedMobile = false;
+                renderApp();
+                setTimeout(scrollAndHighlight, 60);
+            } else {
+                scrollAndHighlight();
+            }
         }
 
         function retryWrongQuestions() {
@@ -10379,6 +10496,8 @@
             toggleHistoryExamGroup,
             redoExamFromResult,
             setResultFilter,
+            toggleResultMapMobile,
+            jumpToResultQuestion,
             retryWrongQuestions,
             openSavedHistoryDetail,
             searchSubmissionsByName,
