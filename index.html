@@ -211,7 +211,7 @@
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">1. Chọn hình thức làm bài</label>
                     <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                         <div onclick="setPendingMode('exam')" id="card-mode-exam"
-                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-rose-700 flex items-center gap-1.5">
                                 <i data-lucide="timer" class="w-4 h-4 text-rose-500 shrink-0"></i>
                                 <span>Chế độ Kiểm tra</span>
@@ -219,7 +219,7 @@
                             <p class="text-[11px] text-slate-600 mt-1 leading-snug">Đếm ngược thời gian. Nộp bài xong mới xem điểm, đáp án & hướng dẫn giải.</p>
                         </div>
                         <div onclick="setPendingMode('practice')" id="card-mode-practice"
-                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-blue-800 flex items-center gap-1.5">
                                 <i data-lucide="zap" class="w-4 h-4 text-blue-600 shrink-0"></i>
                                 <span>Chế độ Luyện tập</span>
@@ -233,7 +233,7 @@
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Kiểu hiển thị đề kiểm tra</label>
                     <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                         <div onclick="setPendingExamLayout('scroll')" id="card-layout-scroll"
-                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-rose-700 flex items-center gap-1.5">
                                 <i data-lucide="scroll-text" class="w-4 h-4 text-rose-500 shrink-0"></i>
                                 <span>Xem cả đề</span>
@@ -241,7 +241,7 @@
                             <p class="text-[11px] text-slate-600 mt-1 leading-snug">Hiện hết toàn bộ các câu hỏi từ trên xuống dưới.</p>
                         </div>
                         <div onclick="setPendingExamLayout('single')" id="card-layout-single"
-                            class="p-2.5 sm:p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition">
+                            class="p-2.5 sm:p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition">
                             <div class="font-bold text-xs sm:text-sm text-blue-800 flex items-center gap-1.5">
                                 <i data-lucide="square" class="w-4 h-4 text-blue-600 shrink-0"></i>
                                 <span>Từng câu một</span>
@@ -255,12 +255,12 @@
                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">2. Tùy chọn thứ tự câu hỏi & đáp án</label>
                     <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
                         <div onclick="setPendingShuffle(true)" id="card-shuffle-true"
-                            class="p-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition flex items-center gap-2">
+                            class="p-2.5 rounded-xl bg-white border-2 border-slate-200 hover:border-rose-300 cursor-pointer transition flex items-center gap-2">
                             <i data-lucide="shuffle" class="w-4 h-4 text-rose-500 shrink-0"></i>
                             <div class="text-xs font-bold text-slate-800">Xáo trộn câu hỏi & đáp án</div>
                         </div>
                         <div onclick="setPendingShuffle(false)" id="card-shuffle-false"
-                            class="p-2.5 rounded-xl border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition flex items-center gap-2">
+                            class="p-2.5 rounded-xl bg-white border-2 border-slate-200 hover:border-blue-300 cursor-pointer transition flex items-center gap-2">
                             <i data-lucide="list-ordered" class="w-4 h-4 text-blue-600 shrink-0"></i>
                             <div class="text-xs font-bold text-slate-800">Giữ nguyên thứ tự gốc</div>
                         </div>
@@ -285,21 +285,21 @@
     ====================================================================== -->
     <div id="wrong-bank-review-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
         <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-            <div class="bg-gradient-to-r from-rose-600 to-red-700 px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+            <div class="bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-400 px-5 py-3.5 text-white flex items-center justify-between gap-2 shrink-0">
                 <div class="min-w-0">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-100 block">Ôn tập câu hay sai</span>
-                    <h3 id="wrong-review-title" class="text-sm sm:text-base font-black truncate">Tổng hợp các câu đã làm sai</h3>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Ôn tập cá nhân</span>
+                    <h3 id="wrong-review-title" class="text-sm sm:text-base font-extrabold mt-1 truncate">Các câu hỏi cần lưu ý</h3>
                 </div>
-                <button type="button" onclick="closeWrongBankReviewModal()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+                <button type="button" onclick="closeWrongBankReviewModal()" class="p-1.5 rounded-lg hover:bg-white/20 text-white transition shrink-0">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <div id="wrong-review-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70"></div>
+            <div id="wrong-review-body" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 bg-gradient-to-br from-blue-50/40 via-white to-rose-50/35"></div>
             <div class="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
                 <button type="button" onclick="closeWrongBankReviewModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
                     Đóng
                 </button>
-                <button type="button" id="wrong-review-start-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-100 to-indigo-100 hover:from-rose-200 hover:to-indigo-200 text-rose-800 border border-rose-200 text-xs font-extrabold shadow-2xs flex items-center gap-1.5 transition">
+                <button type="button" id="wrong-review-start-btn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
                     <i data-lucide="play" class="w-3.5 h-3.5 fill-current text-rose-600"></i>
                     <span>Làm lại tất cả các câu hỏi đã sai</span>
                 </button>
@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-28-v25-89";
+        const APP_BUILD_VERSION = "2026-12-29-v25-97";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -690,7 +690,8 @@
             STUDY_PROGRESS: "lt560_study_progress_v1",
             CHUNK_MANIFEST: "lt560_chunk_manifest_v1",
             PERFECT_CHAPTERS: "lt560_perfect_chapters_v1",
-            WRONG_BANK: "lt560_wrong_bank_v1"
+            WRONG_BANK: "lt560_wrong_bank_v1",
+            STARRED_BANK: "lt560_starred_bank_v1"
         };
 
         function loadStudyProgress() {
@@ -1600,6 +1601,120 @@
             hofCollapsed: false,
             mockLeaderboards: {}
         };
+
+        function loadStarredBank() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEYS.STARRED_BANK);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveStarredBank(bank) {
+            try {
+                localStorage.setItem(LOCAL_KEYS.STARRED_BANK, JSON.stringify(bank || {}));
+            } catch (e) {}
+        }
+
+        function isQuestionStarred(subjectId, qId) {
+            if (!subjectId || !qId) return false;
+            const bank = loadStarredBank();
+            return Boolean(bank[subjectId] && bank[subjectId][qId]);
+        }
+
+        function getStarredEntries(subjectId) {
+            if (!subjectId) return [];
+            const bank = loadStarredBank();
+            const map = bank[subjectId];
+            if (!map || typeof map !== "object") return [];
+            const questions = (state.data && state.data.questions) ? state.data.questions : {};
+            return Object.entries(map)
+                .filter(([qId]) => Boolean(questions[qId]))
+                .map(([qId, info]) => ({
+                    qId,
+                    savedAt: Number(info?.savedAt || 0),
+                    examTitle: String(info?.examTitle || "Câu hỏi đã đánh dấu"),
+                    examId: String(info?.examId || "")
+                }))
+                .sort((a, b) => b.savedAt - a.savedAt);
+        }
+
+        function getStarredBankGroupedByExam(entries) {
+            const groups = [];
+            const byName = new Map();
+            (entries || []).forEach(ent => {
+                const key = String(ent.examTitle || "Khác").trim() || "Khác";
+                if (!byName.has(key)) {
+                    const grp = { examName: key, entries: [] };
+                    byName.set(key, grp);
+                    groups.push(grp);
+                }
+                byName.get(key).entries.push(ent);
+            });
+            return groups;
+        }
+
+        function buildStarButtonHTML(subjectId, qId, examTitle = "", examId = "") {
+            const starred = isQuestionStarred(subjectId, qId);
+            const sSub = escapeHTML(subjectId || "").replace(/'/g, "&#39;");
+            const sQid = escapeHTML(qId || "").replace(/'/g, "&#39;");
+            const sTitle = escapeHTML(examTitle || "").replace(/'/g, "&#39;");
+            const sEid = escapeHTML(examId || "").replace(/'/g, "&#39;");
+            const cls = starred
+                ? "bg-amber-100 border-amber-300 text-amber-900 shadow-2xs hover:bg-amber-200/70"
+                : "bg-amber-50/50 border-amber-200 text-amber-800 shadow-2xs hover:bg-amber-50 hover:border-amber-300";
+            return `<button type="button" data-star-qid="${escapeHTML(qId || '')}" onclick="toggleStarQuestion('${sSub}', '${sQid}', '${sTitle}', '${sEid}', this)"
+                class="px-3 py-1.5 rounded-xl border-2 font-extrabold text-[11.5px] sm:text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition ${cls}">
+                <span class="text-sm leading-none">${starred ? '★' : '☆'}</span>
+                <span>${starred ? 'Đã đánh dấu' : 'Đánh dấu câu hỏi cần ôn lại'}</span>
+            </button>`;
+        }
+
+        function toggleStarQuestion(subjectId, qId, examTitle = "", examId = "", btnEl = null) {
+            if (!subjectId || !qId) return;
+            const bank = loadStarredBank();
+            if (!bank[subjectId] || typeof bank[subjectId] !== "object") bank[subjectId] = {};
+            let nowStarred = false;
+            if (bank[subjectId][qId]) {
+                delete bank[subjectId][qId];
+                nowStarred = false;
+            } else {
+                const cleanTitle = String(examTitle || "").replace(/^\[Ôn lại câu sai\]\s*/i, "").replace(/^Câu sai:\s*/i, "").replace(/^Cần ôn lại:\s*/i, "").trim();
+                bank[subjectId][qId] = {
+                    savedAt: Date.now(),
+                    examTitle: cleanTitle || "Câu hỏi đã đánh dấu",
+                    examId: String(examId || "")
+                };
+                nowStarred = true;
+            }
+            saveStarredBank(bank);
+
+            // Sync all visible star buttons for this qId without full re-render
+            document.querySelectorAll(`[data-star-qid="${CSS.escape ? CSS.escape(qId) : qId}"]`).forEach(el => {
+                el.className = `px-3 py-1.5 rounded-xl border-2 font-extrabold text-[11.5px] sm:text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition ${
+                    nowStarred
+                        ? "bg-amber-100 border-amber-300 text-amber-900 shadow-2xs hover:bg-amber-200/70"
+                        : "bg-amber-50/50 border-amber-200 text-amber-800 shadow-2xs hover:bg-amber-50 hover:border-amber-300"
+                }`;
+                el.innerHTML = `<span class="text-sm leading-none">${nowStarred ? '★' : '☆'}</span><span>${nowStarred ? 'Đã đánh dấu' : 'Đánh dấu câu hỏi cần ôn lại'}</span>`;
+            });
+            showToast(nowStarred
+                ? "Đã lưu vào mục Các câu hỏi cần lưu ý → Các câu cần ôn lại!"
+                : "Đã bỏ đánh dấu câu hỏi này.", nowStarred ? "success" : "info");
+        }
+
+        function unstarQuestionFromModal(subjectId, qId, selectedGroupIdx = null) {
+            const bank = loadStarredBank();
+            if (bank[subjectId] && bank[subjectId][qId]) {
+                delete bank[subjectId][qId];
+                saveStarredBank(bank);
+            }
+            showToast("Đã bỏ đánh dấu câu hỏi này.", "info");
+            renderStarredBankReviewBody(subjectId, selectedGroupIdx);
+            if (state.view === "subject") renderApp();
+        }
 
         function getStudentProfile() {
             try {
@@ -2830,37 +2945,36 @@
                             ${(() => {
                                 const wrongEntries = getActiveWrongEntries(sub.id);
                                 const wrongCnt = wrongEntries.length;
+                                const starredEntries = getStarredEntries(sub.id);
+                                const starredCnt = starredEntries.length;
+                                const hasAny = wrongCnt > 0 || starredCnt > 0;
                                 return `
-                                    <div class="bg-gradient-to-r from-rose-50/90 via-white to-amber-50/50 rounded-2xl border-2 ${wrongCnt > 0 ? 'border-rose-300' : 'border-rose-200'} p-4 sm:p-5 shadow-xs transition hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                                    <div class="bg-gradient-to-r from-rose-50/90 via-white to-amber-50/50 rounded-2xl border-2 border-rose-200 hover:border-rose-300 p-4 sm:p-5 shadow-xs transition hover:shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                                         <div class="space-y-1.5 min-w-0">
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-rose-600 text-white inline-flex items-center gap-1.5">
-                                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                                    <span>Tổng hợp câu hay sai</span>
+                                                    <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
+                                                    <span>Ôn tập cá nhân</span>
                                                 </span>
-                                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${wrongCnt > 0 ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-slate-100 text-slate-600'}">
-                                                    ${wrongCnt} câu
+                                                <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${wrongCnt > 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'}">
+                                                    ${wrongCnt} câu sai
+                                                </span>
+                                                <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${starredCnt > 0 ? 'bg-amber-50/80 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600'}">
+                                                    ★ ${starredCnt} cần ôn lại
                                                 </span>
                                             </div>
                                             <h4 class="font-extrabold text-sm sm:text-base text-slate-900">
-                                                Tổng hợp các câu đã làm sai
+                                                Các câu hỏi cần lưu ý
                                             </h4>
                                             <p class="text-xs text-slate-600 leading-relaxed">
-                                                ${wrongCnt > 0
-                                                    ? 'Gồm các câu làm sai ở chế độ Kiểm tra và các câu chọn sai ở lượt đầu tiên trong chế độ Luyện tập.'
-                                                    : 'Chưa có câu nào bị sai cần ôn lại. Các câu sai ở chế độ Kiểm tra hoặc chọn sai ngay lần đầu ở chế độ Luyện tập sẽ tự động lưu tại đây.'}
+                                                Gồm <strong>Các câu đã làm sai</strong> và <strong>Các câu cần ôn lại</strong> do bạn bấm nút <em>☆ Đánh dấu câu hỏi cần ôn lại</em> trong lúc làm bài hoặc khi xem đáp án.
                                             </p>
                                         </div>
                                         <div class="flex flex-wrap items-center gap-2 shrink-0">
                                             <button type="button" onclick="openWrongBankReviewModal('${sub.id}')"
-                                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1.5 transition">
+                                                class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
                                                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                                                 <span>Xem nội dung</span>
-                                            </button>
-                                            <button type="button" onclick="openWrongBankStartModal('${sub.id}')"
-                                                class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
-                                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                                                <span>Làm bài lại</span>
                                             </button>
                                         </div>
                                     </div>
@@ -3024,8 +3138,22 @@
             }
 
             if (selectedGroupIdx === null) {
+                if (entries.length === 0) {
+                    bodyEl.innerHTML = `
+                        ${buildNotesModalTabsHTML(subjectId, "wrong")}
+                        <div class="bg-white rounded-2xl border border-dashed border-rose-200 p-8 text-center space-y-1.5 mt-2">
+                            <div class="font-extrabold text-sm text-slate-800">Chưa có câu nào bị làm sai</div>
+                            <p class="text-xs text-slate-500">Các câu làm sai ở chế độ Kiểm tra hoặc chọn sai ngay lần đầu ở Luyện tập sẽ tự động lưu vào đây.</p>
+                        </div>
+                    `;
+                    if (footerStartBtn) footerStartBtn.classList.add("hidden");
+                    bodyEl.scrollTop = 0;
+                    triggerIconsAndMath(bodyEl);
+                    return;
+                }
                 bodyEl.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
+                    ${buildNotesModalTabsHTML(subjectId, "wrong")}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 pt-2">
                         <span class="text-xs font-extrabold text-slate-600">Chọn đề để xem các câu đã làm sai (${groups.length} đề):</span>
                         <button type="button" onclick="renderWrongBankReviewBody('${sub.id}', 'ALL')"
                             class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition">
@@ -3038,10 +3166,10 @@
                             const fixedCount = grp.entries.filter(e => e.lastWasCorrect).length;
                             return `
                             <div onclick="renderWrongBankReviewBody('${sub.id}', ${gIdx})"
-                                class="bg-white hover:bg-rose-50/40 rounded-2xl border border-slate-200 hover:border-rose-300 p-3.5 sm:p-4 shadow-2xs cursor-pointer flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition group">
+                                class="bg-white hover:border-indigo-300 rounded-2xl border-2 border-slate-200 p-3.5 sm:p-4 shadow-2xs cursor-pointer flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition group">
                                 <div class="min-w-0 flex-1 space-y-1">
                                     <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 font-extrabold text-[11px]">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-[11px]">
                                             ${grp.entries.length} câu sai
                                         </span>
                                         ${fixedCount > 0 ? `
@@ -3049,11 +3177,11 @@
                                             Đã đúng lại: ${fixedCount}
                                         </span>` : ''}
                                     </div>
-                                    <div class="font-extrabold text-sm text-slate-900 group-hover:text-rose-700 transition">${escapeHTML(grp.examName)}</div>
+                                    <div class="font-extrabold text-sm text-slate-900 group-hover:text-blue-700 transition">${escapeHTML(grp.examName)}</div>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <button type="button" onclick="event.stopPropagation(); closeWrongBankReviewModal(); openWrongBankStartModal('${sub.id}', '${safeExamName}')"
-                                        class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-2xs transition">
+                                        class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs transition">
                                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                         <span>Làm lại</span>
                                     </button>
@@ -3086,10 +3214,10 @@
                             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                             <span>Danh sách đề</span>
                         </button>
-                        <span class="text-xs font-extrabold text-rose-700 truncate">${escapeHTML(headerLabel)}</span>
+                        <span class="text-xs font-extrabold text-blue-800 truncate">${escapeHTML(headerLabel)}</span>
                     </div>
                     <button type="button" onclick="closeWrongBankReviewModal(); openWrongBankStartModal('${sub.id}', ${selectedGroupIdx !== 'ALL' && groups[selectedGroupIdx] ? `'${escapeHTML(groups[selectedGroupIdx].examName).replace(/'/g, "&#39;")}'` : 'null'})"
-                        class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1 shadow-2xs shrink-0 transition">
+                        class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs shrink-0 transition">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         <span>${selectedGroupIdx !== 'ALL' ? `Làm lại ${targetEntries.length} câu` : `Làm lại tất cả (${targetEntries.length})`}</span>
                     </button>
@@ -3100,7 +3228,7 @@
                         if (!q) return "";
                         const examBadgesHtml = "";
                         return `
-                            <div class="bg-white rounded-2xl border-2 border-slate-200/90 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                            <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs shadow-2xs">Câu ${idx + 1}</span>
@@ -3138,19 +3266,220 @@
             triggerIconsAndMath(bodyEl);
         }
 
+        function buildNotesModalTabsHTML(subjectId, activeTab) {
+            const wrongCnt = getActiveWrongEntries(subjectId).length;
+            const starredCnt = getStarredEntries(subjectId).length;
+            return `
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 border border-slate-200 rounded-2xl mb-1">
+                    <button type="button" onclick="switchNotesBankTab('${subjectId}', 'wrong')"
+                        class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${activeTab === 'wrong' ? 'bg-white text-blue-800 border border-blue-100 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
+                        Các câu đã làm sai (${wrongCnt})
+                    </button>
+                    <button type="button" onclick="switchNotesBankTab('${subjectId}', 'starred')"
+                        class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${activeTab === 'starred' ? 'bg-white text-amber-800 border border-amber-200 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
+                        ★ Các câu cần ôn lại (${starredCnt})
+                    </button>
+                </div>
+            `;
+        }
+
+        function switchNotesBankTab(subjectId, tab = "wrong") {
+            const startBtn = document.getElementById("wrong-review-start-btn");
+            if (tab === "starred") {
+                if (startBtn) {
+                    startBtn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current text-white"></i><span>Làm lại tất cả các câu cần ôn lại</span>`;
+                    startBtn.className = "px-5 py-2 rounded-xl bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition";
+                    startBtn.onclick = () => { closeWrongBankReviewModal(); openStarredBankStartModal(subjectId); };
+                }
+                renderStarredBankReviewBody(subjectId, null);
+            } else {
+                if (startBtn) {
+                    startBtn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5 fill-current text-white"></i><span>Làm lại tất cả các câu hỏi đã sai</span>`;
+                    startBtn.className = "px-5 py-2 rounded-xl bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition";
+                    startBtn.onclick = () => { closeWrongBankReviewModal(); openWrongBankStartModal(subjectId); };
+                }
+                renderWrongBankReviewBody(subjectId, null);
+            }
+        }
+
+        function renderStarredBankReviewBody(subjectId, selectedGroupIdx = null) {
+            const sub = state.data.subjects.find(s => s.id === subjectId);
+            if (!sub) return;
+            const entries = getStarredEntries(subjectId);
+            const bodyEl = document.getElementById("wrong-review-body");
+            if (!bodyEl) return;
+
+            const groups = getStarredBankGroupedByExam(entries);
+            const letters = ["A", "B", "C", "D"];
+            const footerStartBtn = document.getElementById("wrong-review-start-btn");
+            if (footerStartBtn) {
+                if (selectedGroupIdx === null && entries.length > 0) footerStartBtn.classList.remove("hidden");
+                else footerStartBtn.classList.add("hidden");
+            }
+
+            if (entries.length === 0) {
+                bodyEl.innerHTML = `
+                    ${buildNotesModalTabsHTML(subjectId, "starred")}
+                    <div class="bg-white rounded-2xl border border-dashed border-amber-300 p-8 text-center space-y-2 mt-2">
+                        <div class="text-2xl">☆</div>
+                        <div class="font-extrabold text-sm text-slate-800">Chưa có câu nào được đánh dấu ôn lại</div>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">Trong lúc làm bài hoặc sau khi nộp bài, hãy nhấn nút <strong>☆ Đánh dấu câu hỏi cần ôn lại</strong> trên những câu dễ quên để gom vào đây.</p>
+                    </div>
+                `;
+                bodyEl.scrollTop = 0;
+                triggerIconsAndMath(bodyEl);
+                return;
+            }
+
+            if (selectedGroupIdx === null) {
+                bodyEl.innerHTML = `
+                    ${buildNotesModalTabsHTML(subjectId, "starred")}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1 pt-2">
+                        <span class="text-xs font-extrabold text-slate-600">Chọn đề để xem các câu cần ôn lại (${groups.length} đề):</span>
+                        <button type="button" onclick="renderStarredBankReviewBody('${sub.id}', 'ALL')"
+                            class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition">
+                            Xem tất cả (${entries.length} câu)
+                        </button>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${groups.map((grp, gIdx) => {
+                            const safeExamName = escapeHTML(grp.examName).replace(/'/g, "&#39;");
+                            return `
+                            <div onclick="renderStarredBankReviewBody('${sub.id}', ${gIdx})"
+                                class="bg-white hover:border-indigo-300 rounded-2xl border-2 border-slate-200 p-3.5 sm:p-4 shadow-2xs cursor-pointer flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition group">
+                                <div class="min-w-0 flex-1 space-y-1">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-lg bg-amber-50/80 text-amber-800 border border-amber-200 font-extrabold text-[11px]">
+                                        ★ ${grp.entries.length} câu cần ôn lại
+                                    </span>
+                                    <div class="font-extrabold text-sm text-slate-900 group-hover:text-amber-800 transition">${escapeHTML(grp.examName)}</div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="event.stopPropagation(); closeWrongBankReviewModal(); openStarredBankStartModal('${sub.id}', '${safeExamName}')"
+                                        class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs transition">
+                                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                        <span>Làm lại</span>
+                                    </button>
+                                    <span class="px-2.5 py-1.5 rounded-xl bg-slate-100 group-hover:bg-slate-200 text-slate-700 text-xs font-extrabold flex items-center gap-1 transition">
+                                        <span>Xem</span>
+                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        `; }).join("")}
+                    </div>
+                `;
+                bodyEl.scrollTop = 0;
+                triggerIconsAndMath(bodyEl);
+                return;
+            }
+
+            let targetEntries = entries;
+            let headerLabel = `Tất cả câu cần ôn lại (${entries.length} câu)`;
+            if (selectedGroupIdx !== "ALL" && groups[selectedGroupIdx]) {
+                targetEntries = groups[selectedGroupIdx].entries;
+                headerLabel = `${groups[selectedGroupIdx].examName} (${targetEntries.length} câu)`;
+            }
+
+            bodyEl.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 sticky -top-4 sm:-top-5 -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 px-4 sm:px-5 py-2.5 bg-white shadow-2xs z-10">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button type="button" onclick="renderStarredBankReviewBody('${sub.id}', null)"
+                            class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs shrink-0 transition">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                            <span>Danh sách đề</span>
+                        </button>
+                        <span class="text-xs font-extrabold text-amber-800 truncate">${escapeHTML(headerLabel)}</span>
+                    </div>
+                    <button type="button" onclick="closeWrongBankReviewModal(); openStarredBankStartModal('${sub.id}', ${selectedGroupIdx !== 'ALL' && groups[selectedGroupIdx] ? `'${escapeHTML(groups[selectedGroupIdx].examName).replace(/'/g, "&#39;")}'` : 'null'})"
+                        class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold flex items-center gap-1 shadow-2xs shrink-0 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>${selectedGroupIdx !== 'ALL' ? `Làm lại ${targetEntries.length} câu` : `Làm lại tất cả (${targetEntries.length})`}</span>
+                    </button>
+                </div>
+                <div class="space-y-3 pt-1">
+                    ${targetEntries.map((ent, idx) => {
+                        const q = state.data.questions[ent.qId];
+                        if (!q) return "";
+                        const grpArg = selectedGroupIdx === "ALL" ? "'ALL'" : selectedGroupIdx;
+                        return `
+                            <div class="bg-white rounded-2xl border-2 border-slate-200 p-3.5 sm:p-4 shadow-xs space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs shadow-2xs">Câu ${idx + 1}</span>
+                                    <button type="button" onclick="unstarQuestionFromModal('${sub.id}', '${escapeHTML(ent.qId).replace(/'/g, "&#39;")}', ${grpArg})"
+                                        class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-[11px] font-bold transition">
+                                        ★ Bỏ đánh dấu
+                                    </button>
+                                </div>
+                                <div class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">${formatRichTextHTML((q.text || "").trim())}</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                                    ${(q.options || []).map((opt, oi) => `
+                                        <div class="px-2.5 py-1.5 rounded-lg border ${q.correctIndex === oi ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+                                            <span class="font-extrabold mr-1">${letters[oi]}.</span>${escapeHTML(opt)}
+                                        </div>
+                                    `).join("")}
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs space-y-1">
+                                    <div class="font-extrabold text-emerald-700">Đáp án đúng: ${letters[q.correctIndex] || "A"}</div>
+                                    ${q.explanation ? `<div class="text-slate-700 whitespace-pre-line"><span class="font-extrabold text-blue-900">Hướng dẫn giải:</span> ${formatRichTextHTML(q.explanation)}</div>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join("")}
+                </div>
+            `;
+            bodyEl.scrollTop = 0;
+            triggerIconsAndMath(bodyEl);
+        }
+
+        function openStarredBankStartModal(subjectId, filterExamName = null) {
+            const sub = state.data.subjects.find(s => s.id === subjectId);
+            if (!sub) return;
+            const cleanFilter = filterExamName ? String(filterExamName).trim() : null;
+            let starredIds = [];
+            const entries = getStarredEntries(subjectId);
+            if (cleanFilter) {
+                const groups = getStarredBankGroupedByExam(entries);
+                const matched = groups.find(g => g.examName === cleanFilter);
+                starredIds = matched ? matched.entries.map(e => e.qId) : [];
+            } else {
+                starredIds = entries.map(e => e.qId);
+            }
+            if (starredIds.length === 0) {
+                showToast("Bạn chưa đánh dấu câu hỏi nào cần ôn lại ở mục này!", "info");
+                return;
+            }
+            state.pendingTarget = { type: "starred_bank", subjectId, filterExamName: cleanFilter };
+            state.pendingMode = null;
+            state.pendingExamLayout = null;
+            state.pendingShuffle = null;
+
+            document.getElementById("modal-exam-badge").textContent = sub.name;
+            document.getElementById("modal-exam-title").textContent = cleanFilter
+                ? `Cần ôn lại: ${cleanFilter}`
+                : "Các câu cần ôn lại";
+            document.getElementById("modal-exam-meta").textContent = `${starredIds.length} câu đã đánh dấu`;
+            document.getElementById("modal-mode-buttons")?.classList.remove("hidden");
+            resetChapterModalUI();
+            const modal = document.getElementById("start-modal");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+                triggerIconsAndMath(modal);
+            }
+        }
+
         function openWrongBankReviewModal(subjectId) {
             const sub = state.data.subjects.find(s => s.id === subjectId);
             if (!sub) return;
-            const entries = getActiveWrongEntries(subjectId);
-            if (entries.length === 0) {
-                showToast("Bạn chưa có câu nào làm sai cần ôn lại!", "info");
+            const wrongCnt = getActiveWrongEntries(subjectId).length;
+            const starredCnt = getStarredEntries(subjectId).length;
+            if (wrongCnt === 0 && starredCnt === 0) {
+                showToast("Bạn chưa có câu hỏi nào cần lưu ý (sai hoặc đã đánh dấu)!", "info");
                 return;
             }
             const titleEl = document.getElementById("wrong-review-title");
-            const startBtn = document.getElementById("wrong-review-start-btn");
-            if (titleEl) titleEl.textContent = "Tổng hợp các câu đã làm sai";
-            if (startBtn) startBtn.onclick = () => { closeWrongBankReviewModal(); openWrongBankStartModal(subjectId); };
-            renderWrongBankReviewBody(subjectId, null);
+            if (titleEl) titleEl.textContent = "Các câu hỏi cần lưu ý";
+            switchNotesBankTab(subjectId, wrongCnt > 0 ? "wrong" : "starred");
             const modal = document.getElementById("wrong-bank-review-modal");
             if (modal) {
                 modal.classList.remove("hidden");
@@ -3360,7 +3689,7 @@
 
         function launchChapterSession() {
             const target = state.pendingTarget;
-            if (!target || (target.type !== "chapter" && target.type !== "wrong_bank")) return;
+            if (!target || (target.type !== "chapter" && target.type !== "wrong_bank" && target.type !== "starred_bank")) return;
             if (!state.pendingMode) {
                 showToast("Vui lòng chọn Chế độ Luyện tập hoặc Chế độ Kiểm tra!", "error");
                 return;
@@ -3383,7 +3712,26 @@
             let durationMinutes = 15;
             let isRetryWrongOnly = false;
 
-            if (target.type === "wrong_bank") {
+            if (target.type === "starred_bank") {
+                const sEntries = getStarredEntries(sub.id);
+                if (target.filterExamName) {
+                    const groups = getStarredBankGroupedByExam(sEntries);
+                    const matched = groups.find(g => g.examName === target.filterExamName);
+                    selectedQuestionIds = matched ? matched.entries.map(e => e.qId) : [];
+                    examId = "starred-bank-" + sub.id + "-grp";
+                    examTitle = "Cần ôn lại: " + target.filterExamName;
+                } else {
+                    selectedQuestionIds = sEntries.map(e => e.qId);
+                    examId = "starred-bank-" + sub.id;
+                    examTitle = "Các câu cần ôn lại";
+                }
+                if (selectedQuestionIds.length === 0) {
+                    showToast("Bạn chưa đánh dấu câu hỏi nào cần ôn lại!", "info");
+                    return;
+                }
+                durationMinutes = Math.max(5, selectedQuestionIds.length);
+                isRetryWrongOnly = true;
+            } else if (target.type === "wrong_bank") {
                 if (target.filterExamName) {
                     const groups = getWrongBankGroupedByExam(sub, getActiveWrongEntries(sub.id));
                     const matched = groups.find(g => g.examName === target.filterExamName);
@@ -3664,11 +4012,14 @@
             return `
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-start">
                     <div class="lg:col-span-7 space-y-2 lg:space-y-1.5 lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto lg:pr-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-[12.5px] lg:text-xs">
-                                Câu ${s.currentIndex + 1}
-                            </span>
-                            <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-[12.5px] lg:text-xs">
+                                    Câu ${s.currentIndex + 1}
+                                </span>
+                                <span id="practice-wrong-tag">${q.everWrongInPractice ? `<span class="text-[11px] font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">Đã từng chọn sai câu này</span>` : ''}</span>
+                            </div>
+                            ${buildStarButtonHTML(s.subjectId, q.questionId, s.examTitle, s.examId)}
                         </div>
 
                         <div class="text-[14.5px] sm:text-[15px] lg:text-[14px] font-bold text-slate-900 leading-[1.45] lg:leading-[1.42] whitespace-pre-line">${formatRichTextHTML((q.text || "").replace(/^(\s|\r|\n)+/, "").trim()).replace(/^(?:\s|<br\s*\/?>)+/i, "")}</div>
@@ -3925,10 +4276,11 @@
                 return `
                     <div id="exam-q-card-${idx}" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-4 sm:p-5 shadow-xs space-y-3 scroll-mt-20">
                         <div class="space-y-2">
-                            <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
                                     Câu ${idx + 1}
                                 </span>
+                                ${buildStarButtonHTML(s.subjectId, q.questionId, s.examTitle, s.examId)}
                             </div>
                             <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.5] whitespace-pre-line">${formatRichTextHTML((q.text || "").replace(/^(\s|\r|\n)+/, "").trim()).replace(/^(?:\s|<br\s*\/?>)+/i, "")}</div>
                         </div>
@@ -4084,13 +4436,16 @@
             }).join("");
 
             return `
-                <div class="shrink-0 flex items-center justify-between border-b border-slate-100 pb-1.5">
-                    <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
-                        Câu ${s.currentIndex + 1}
-                    </span>
-                    <span id="mock-chosen-label" class="text-xs font-bold ${q.userAnswer !== null ? 'text-blue-700' : 'text-slate-400'}">
-                        ${q.userAnswer !== null ? `Đã chọn đáp án ${letters[q.userAnswer]}` : 'Chưa chọn đáp án'}
-                    </span>
+                <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg bg-blue-700 text-white font-extrabold text-xs">
+                            Câu ${s.currentIndex + 1}
+                        </span>
+                        <span id="mock-chosen-label" class="text-xs font-bold ${q.userAnswer !== null ? 'text-blue-700' : 'text-slate-400'}">
+                            ${q.userAnswer !== null ? `Đã chọn đáp án ${letters[q.userAnswer]}` : 'Chưa chọn đáp án'}
+                        </span>
+                    </div>
+                    ${buildStarButtonHTML(s.subjectId, q.questionId, s.examTitle, s.examId)}
                 </div>
 
                 <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2">
@@ -4669,10 +5024,13 @@
                 return `
                     <div id="result-q-card-${q.sessionDisplayIndex}" class="scroll-mt-20 transition-all duration-300 bg-white rounded-2xl border-2 ${isQuestionRight ? 'border-emerald-200' : 'border-red-200'} p-4 sm:p-5 shadow-xs space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg font-extrabold text-xs ${isQuestionRight ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
-                                Câu ${q.sessionDisplayIndex} • ${isQuestionRight ? 'Làm đúng' : (q.userAnswer === null ? 'Bỏ trống' : 'Làm sai')}
-                            </span>
-                            ${isOriginalView ? `<span class="text-xs font-bold text-blue-700">Thứ tự đề gốc</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg font-extrabold text-xs ${isQuestionRight ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                                    Câu ${q.sessionDisplayIndex} • ${isQuestionRight ? 'Làm đúng' : (q.userAnswer === null ? 'Bỏ trống' : 'Làm sai')}
+                                </span>
+                                ${isOriginalView ? `<span class="text-xs font-bold text-blue-700">Thứ tự đề gốc</span>` : ''}
+                            </div>
+                            ${buildStarButtonHTML(res.subjectId, q.questionId, res.examTitle, res.examId)}
                         </div>
 
                         <div class="font-bold text-[15px] sm:text-[16px] text-slate-900 leading-[1.55] whitespace-pre-line">${formatRichTextHTML((q.text || "").trim())}</div>
@@ -10462,6 +10820,11 @@
             resetBrandLogo,
             renderWrongBankReviewBody,
             openWrongBankReviewModal,
+            toggleStarQuestion,
+            switchNotesBankTab,
+            renderStarredBankReviewBody,
+            unstarQuestionFromModal,
+            openStarredBankStartModal,
             closeWrongBankReviewModal,
             openWrongBankStartModal,
             openChapterModal,
