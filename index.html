@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-29-v25-97";
+        const APP_BUILD_VERSION = "2026-12-29-v25-98";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -691,7 +691,8 @@
             CHUNK_MANIFEST: "lt560_chunk_manifest_v1",
             PERFECT_CHAPTERS: "lt560_perfect_chapters_v1",
             WRONG_BANK: "lt560_wrong_bank_v1",
-            STARRED_BANK: "lt560_starred_bank_v1"
+            STARRED_BANK: "lt560_starred_bank_v1",
+            ACK_EXAM_UPDATES: "lt560_ack_exam_updates_v1"
         };
 
         function loadStudyProgress() {
@@ -2026,6 +2027,144 @@
         }
 
         let pendingWebUpdateBanner = false;
+        function loadAckExamUpdatesMap() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEYS.ACK_EXAM_UPDATES);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return (parsed && typeof parsed === "object") ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveAckExamUpdatesMap(map) {
+            try {
+                localStorage.setItem(LOCAL_KEYS.ACK_EXAM_UPDATES, JSON.stringify(map || {}));
+            } catch (e) {}
+        }
+
+        function markChaptersUpdatedForQuestionIds(qIds) {
+            const idSet = new Set((qIds || []).filter(Boolean));
+            if (idSet.size === 0) return;
+            if (!state.data.examUpdatedAtMap || typeof state.data.examUpdatedAtMap !== "object") {
+                state.data.examUpdatedAtMap = {};
+            }
+            const nowTs = Date.now();
+            (state.data.subjects || []).forEach(sub => {
+                (sub.chapters || []).forEach(chap => {
+                    if ((chap.questionIds || []).some(qid => idSet.has(qid))) {
+                        state.data.examUpdatedAtMap[chap.id] = nowTs;
+                    }
+                });
+            });
+        }
+
+        function getUpdatedAttemptedExams() {
+            const map = (state.data && state.data.examUpdatedAtMap && typeof state.data.examUpdatedAtMap === "object")
+                ? state.data.examUpdatedAtMap
+                : null;
+            if (!map || !Array.isArray(state.localHistory) || state.localHistory.length === 0) return [];
+            const ackMap = loadAckExamUpdatesMap();
+            const latestAttemptByKey = new Map();
+            state.localHistory.forEach(h => {
+                if (!h) return;
+                const ts = Number(h.timestamp || 0);
+                if (!ts) return;
+                if (h.examId) {
+                    const prev = latestAttemptByKey.get("id:" + h.examId) || 0;
+                    if (ts > prev) latestAttemptByKey.set("id:" + h.examId, ts);
+                }
+                if (h.examTitle) {
+                    const prevT = latestAttemptByKey.get("t:" + String(h.examTitle).trim()) || 0;
+                    if (ts > prevT) latestAttemptByKey.set("t:" + String(h.examTitle).trim(), ts);
+                }
+            });
+
+            const results = [];
+            (state.data.subjects || []).forEach(sub => {
+                (sub.chapters || []).forEach(chap => {
+                    const updatedAt = Number(map[chap.id] || 0);
+                    if (!updatedAt) return;
+                    const lastAttempted = Math.max(
+                        latestAttemptByKey.get("id:" + chap.id) || 0,
+                        latestAttemptByKey.get("t:" + String(chap.title || "").trim()) || 0
+                    );
+                    if (!lastAttempted) return;
+                    const ackedAt = Number(ackMap[chap.id] || 0);
+                    if (updatedAt > lastAttempted && updatedAt > ackedAt) {
+                        results.push({
+                            subjectId: sub.id,
+                            subjectName: sub.name,
+                            examId: chap.id,
+                            examTitle: chap.title,
+                            updatedAt
+                        });
+                    }
+                });
+            });
+            results.sort((a, b) => b.updatedAt - a.updatedAt);
+            return results;
+        }
+
+        function dismissExamUpdateNotice() {
+            const list = getUpdatedAttemptedExams();
+            const ackMap = loadAckExamUpdatesMap();
+            const nowTs = Date.now();
+            list.forEach(item => {
+                ackMap[item.examId] = Math.max(nowTs, item.updatedAt);
+            });
+            saveAckExamUpdatesMap(ackMap);
+            syncExamContentUpdateTopBar();
+            if (state.view === "subject") renderApp();
+        }
+
+        function openUpdatedExamNoticeTarget(subjectId, examId) {
+            openSubject(subjectId, "practice");
+            setTimeout(() => {
+                openChapterModal(subjectId, examId);
+            }, 60);
+        }
+
+        function syncExamContentUpdateTopBar() {
+            let bar = document.getElementById("exam-content-update-top-bar");
+            const canShow = (state.view === "home" || state.view === "subject") && !state.session;
+            const updatedExams = canShow ? getUpdatedAttemptedExams() : [];
+            if (!canShow || updatedExams.length === 0) {
+                if (bar) bar.remove();
+                return;
+            }
+            if (!bar) {
+                bar = document.createElement("div");
+                bar.id = "exam-content-update-top-bar";
+                bar.className = "sticky top-0 z-40 bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-400 text-white shadow-sm";
+                document.body.prepend(bar);
+            }
+            const shown = updatedExams.slice(0, 3);
+            const extraCount = updatedExams.length - shown.length;
+            bar.innerHTML = `
+                <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span class="font-extrabold inline-flex items-center gap-1 shrink-0">
+                            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
+                            <span>Đề bạn đã làm vừa có cập nhật đáp án/câu hỏi:</span>
+                        </span>
+                        ${shown.map(item => `
+                            <button type="button" onclick="openUpdatedExamNoticeTarget('${escapeHTML(item.subjectId).replace(/'/g, "&#39;")}', '${escapeHTML(item.examId).replace(/'/g, "&#39;")}')"
+                                class="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-[11px] truncate max-w-[210px] transition">
+                                ${escapeHTML(item.examTitle)}
+                            </button>
+                        `).join("")}
+                        ${extraCount > 0 ? `<span class="text-[11px] font-bold text-white/90">+${extraCount} đề khác</span>` : ''}
+                    </div>
+                    <button type="button" onclick="dismissExamUpdateNotice()"
+                        class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 hover:bg-blue-50 font-extrabold text-[11px] shrink-0 shadow-2xs transition">
+                        Đã xem
+                    </button>
+                </div>
+            `;
+            if (window.lucide) window.lucide.createIcons({ root: bar });
+        }
+
         function showWebUpdateBanner() {
             if (state.view === "exam" || Boolean(state.session) || state.view === "admin") {
                 pendingWebUpdateBanner = true;
@@ -2149,7 +2288,8 @@
                 questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {},
                 pldc2025ResultNotice: typeof raw.pldc2025ResultNotice === "string" ? raw.pldc2025ResultNotice : "",
                 pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : "",
-                profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {}
+                profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {},
+                examUpdatedAtMap: raw.examUpdatedAtMap && typeof raw.examUpdatedAtMap === "object" ? raw.examUpdatedAtMap : {}
             };
         }
 
@@ -2812,6 +2952,7 @@
                                     <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${isBlueRow ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}">
                                         Bài ${idx + 1}
                                     </span>
+                                    ${getUpdatedAttemptedExams().some(u => u.examId === chap.id) ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">Mới cập nhật</span>` : ''}
                                 </div>
                                 <h4 class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHTML(chap.title)}</h4>
                                 <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500">
@@ -9970,6 +10111,8 @@
                 }
             });
 
+            if (!state.data.examUpdatedAtMap || typeof state.data.examUpdatedAtMap !== "object") state.data.examUpdatedAtMap = {};
+            state.data.examUpdatedAtMap[chap.id] = Date.now();
             await saveSystemBundleToCloud(`Đã thêm/cập nhật 6 câu bổ sung PLĐC 2025-2026 (tổng đề hiện tại: ${chap.questionIds.length} câu, thanh tích lũy vẫn giữ 560 câu)!`);
             renderApp();
             alert(`✅ Đã bổ sung vào "${chap.title}"${folder ? ` (thư mục: ${folder.name})` : ''}\n• Thêm mới: ${addedCount} câu\n• Cập nhật sẵn: ${updatedCount} câu${movedFromWrongChap > 0 ? `\n• Đã tự gỡ khỏi đề cũ (như 2024 - 2025): ${movedFromWrongChap} câu` : ''}\n• KHÔNG thêm vào đề thi thử\n• Thanh tích lũy vẫn giữ nguyên 560 câu`);
@@ -10160,6 +10303,7 @@
                 explanation: document.getElementById("edit-q-exp").value.trim()
             };
 
+            markChaptersUpdatedForQuestionIds([qId]);
             state.adminEditingQuestionId = null;
             await saveSystemBundleToCloud("Đã cập nhật câu hỏi và tự động đồng bộ sang mọi đề thi!");
             renderApp();
@@ -10746,6 +10890,7 @@
 
         function renderApp() {
             syncHeaderState();
+            syncExamContentUpdateTopBar();
             const root = document.getElementById("app-root");
             const navHome = document.getElementById("nav-home");
             const navHistory = document.getElementById("nav-history");
@@ -10825,6 +10970,8 @@
             renderStarredBankReviewBody,
             unstarQuestionFromModal,
             openStarredBankStartModal,
+            dismissExamUpdateNotice,
+            openUpdatedExamNoticeTarget,
             closeWrongBankReviewModal,
             openWrongBankStartModal,
             openChapterModal,
