@@ -675,7 +675,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-29-v25-98";
+        const APP_BUILD_VERSION = "2026-12-29-v25-101";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -691,8 +691,7 @@
             CHUNK_MANIFEST: "lt560_chunk_manifest_v1",
             PERFECT_CHAPTERS: "lt560_perfect_chapters_v1",
             WRONG_BANK: "lt560_wrong_bank_v1",
-            STARRED_BANK: "lt560_starred_bank_v1",
-            ACK_EXAM_UPDATES: "lt560_ack_exam_updates_v1"
+            STARRED_BANK: "lt560_starred_bank_v1"
         };
 
         function loadStudyProgress() {
@@ -1804,7 +1803,7 @@
             modal.classList.remove("flex");
         }
 
-        const _dailyMetricBuffer = { dateKey: "", reads: 0, writes: 0, visits: 0, uniqueVisitors: 0 };
+        const _dailyMetricBuffer = { vnDateKey: "", ptDateKey: "", reads: 0, writes: 0, visits: 0, uniqueVisitors: 0 };
         let _dailyFlushTimer = null;
 
         function getTodayDateKeyVN() {
@@ -1818,56 +1817,77 @@
             }
         }
 
+        function getTodayDateKeyPT() {
+            try {
+                const parts = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "America/Los_Angeles",
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit"
+                }).formatToParts(new Date());
+                const y = parts.find(p => p.type === "year")?.value;
+                const m = parts.find(p => p.type === "month")?.value;
+                const d = parts.find(p => p.type === "day")?.value;
+                if (y && m && d) return `${y}-${m}-${d}`;
+            } catch (e) {}
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function getQuotaResetLabelVN() {
+            try {
+                const tzName = new Intl.DateTimeFormat("en-US", {
+                    timeZone: "America/Los_Angeles",
+                    timeZoneName: "short"
+                }).formatToParts(new Date()).find(p => p.type === "timeZoneName")?.value || "PST";
+                return tzName === "PDT" ? "14:00 VN" : "15:00 VN";
+            } catch (e) {
+                return "15:00 VN";
+            }
+        }
+
         function formatDateKeyVN(dateKey) {
             if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return getTodayDateKeyVN();
             const [y, m, d] = dateKey.split('-');
             return `${d}/${m}/${y}`;
         }
 
-        function queueDailyMetric({ reads = 0, writes = 0, visits = 0, uniqueVisitors = 0 } = {}) {
+        function queueDailyMetric({ visits = 0, uniqueVisitors = 0 } = {}) {
             if (!db) return;
-            const today = getTodayDateKeyVN();
-            if (_dailyMetricBuffer.dateKey !== today) {
-                _dailyMetricBuffer.dateKey = today;
-                _dailyMetricBuffer.reads = 0;
-                _dailyMetricBuffer.writes = 0;
+            const addV = Number(visits) || 0;
+            const addU = Number(uniqueVisitors) || 0;
+            if (addV === 0 && addU === 0) return;
+            const todayVN = getTodayDateKeyVN();
+            if (_dailyMetricBuffer.vnDateKey !== todayVN) {
+                _dailyMetricBuffer.vnDateKey = todayVN;
                 _dailyMetricBuffer.visits = 0;
                 _dailyMetricBuffer.uniqueVisitors = 0;
             }
-            _dailyMetricBuffer.reads += Number(reads) || 0;
-            _dailyMetricBuffer.writes += Number(writes) || 0;
-            _dailyMetricBuffer.visits += Number(visits) || 0;
-            _dailyMetricBuffer.uniqueVisitors += Number(uniqueVisitors) || 0;
+            _dailyMetricBuffer.visits += addV;
+            _dailyMetricBuffer.uniqueVisitors += addU;
             if (_dailyFlushTimer) clearTimeout(_dailyFlushTimer);
-            _dailyFlushTimer = setTimeout(() => { flushDailyMetrics(); }, 1800);
+            _dailyFlushTimer = setTimeout(() => { flushDailyMetrics(); }, 18000);
         }
 
         async function flushDailyMetrics() {
             if (!db) return;
-            const today = getTodayDateKeyVN();
-            if (_dailyMetricBuffer.dateKey !== today) return;
-            const r = _dailyMetricBuffer.reads;
-            const w = _dailyMetricBuffer.writes;
-            const v = _dailyMetricBuffer.visits;
-            const u = _dailyMetricBuffer.uniqueVisitors;
-            if (r === 0 && w === 0 && v === 0 && u === 0) return;
-            _dailyMetricBuffer.reads = 0;
-            _dailyMetricBuffer.writes = 0;
+            const todayVN = getTodayDateKeyVN();
+            const v = _dailyMetricBuffer.vnDateKey === todayVN ? _dailyMetricBuffer.visits : 0;
+            const u = _dailyMetricBuffer.vnDateKey === todayVN ? _dailyMetricBuffer.uniqueVisitors : 0;
+            if (v === 0 && u === 0) return;
+
             _dailyMetricBuffer.visits = 0;
             _dailyMetricBuffer.uniqueVisitors = 0;
+
             const shardIdx = Math.floor(Math.random() * 5);
-            const docId = `daily_${today}_${shardIdx}`;
-            const payload = {
+            const dailyPayload = {
                 isDailyStats: true,
-                dateKey: today,
-                updatedAt: Date.now(),
-                estWrites: increment(w + 1)
+                dateKey: todayVN,
+                updatedAt: Date.now()
             };
-            if (r > 0) payload.estReads = increment(r);
-            if (v > 0) payload.pageVisits = increment(v);
-            if (u > 0) payload.uniqueVisitors = increment(u);
+            if (v > 0) dailyPayload.pageVisits = increment(v);
+            if (u > 0) dailyPayload.uniqueVisitors = increment(u);
             try {
-                await setDoc(doc(db, "lt560_stats", docId), payload, { merge: true });
+                await setDoc(doc(db, "lt560_stats", `daily_${todayVN}_${shardIdx}`), dailyPayload, { merge: true });
             } catch (e) {}
         }
 
@@ -1879,15 +1899,29 @@
             const vName = customName !== null ? customName : (prof?.name || "Thí sinh ẩn danh");
             const vMajor = customMajor !== null ? customMajor : (prof?.major || "");
             const devId = getOrCreateDeviceId();
-
-            setDoc(doc(db, "lt560_stats", "visitor_" + devId), {
-                isVisitorRecord: true,
-                name: vName,
-                major: vMajor,
-                deviceId: devId,
-                timestamp: Date.now(),
-                timeText: new Date().toLocaleString("vi-VN")
-            }, { merge: true }).catch(() => {});
+            const todayKeyVN = getTodayDateKeyVN();
+            const visitorSig = `${todayKeyVN}|${vName}|${vMajor}`;
+            const sigStorageKey = "lt560_last_visitor_sig_v1";
+            const isExplicitUpdate = (customName !== null || customMajor !== null);
+            let shouldWriteVisitorDoc = true;
+            if (!isExplicitUpdate) {
+                try {
+                    if (localStorage.getItem(sigStorageKey) === visitorSig) {
+                        shouldWriteVisitorDoc = false;
+                    }
+                } catch (e) {}
+            }
+            if (shouldWriteVisitorDoc) {
+                try { localStorage.setItem(sigStorageKey, visitorSig); } catch (e) {}
+                setDoc(doc(db, "lt560_stats", "visitor_" + devId), {
+                    isVisitorRecord: true,
+                    name: vName,
+                    major: vMajor,
+                    deviceId: devId,
+                    timestamp: Date.now(),
+                    timeText: new Date().toLocaleString("vi-VN")
+                }, { merge: true }).catch(() => {});
+            }
 
             const isInitialVisit = (customName === null && customMajor === null);
             const todayKey = getTodayDateKeyVN();
@@ -1906,7 +1940,7 @@
                 });
             }
             queueDailyMetric({
-                writes: 1 + addedShardWrite,
+                writes: (shouldWriteVisitorDoc ? 1 : 0) + addedShardWrite,
                 visits: isInitialVisit ? 1 : 0,
                 uniqueVisitors: isFirstVisitToday ? 1 : 0
             });
@@ -2027,144 +2061,6 @@
         }
 
         let pendingWebUpdateBanner = false;
-        function loadAckExamUpdatesMap() {
-            try {
-                const raw = localStorage.getItem(LOCAL_KEYS.ACK_EXAM_UPDATES);
-                const parsed = raw ? JSON.parse(raw) : {};
-                return (parsed && typeof parsed === "object") ? parsed : {};
-            } catch (e) {
-                return {};
-            }
-        }
-
-        function saveAckExamUpdatesMap(map) {
-            try {
-                localStorage.setItem(LOCAL_KEYS.ACK_EXAM_UPDATES, JSON.stringify(map || {}));
-            } catch (e) {}
-        }
-
-        function markChaptersUpdatedForQuestionIds(qIds) {
-            const idSet = new Set((qIds || []).filter(Boolean));
-            if (idSet.size === 0) return;
-            if (!state.data.examUpdatedAtMap || typeof state.data.examUpdatedAtMap !== "object") {
-                state.data.examUpdatedAtMap = {};
-            }
-            const nowTs = Date.now();
-            (state.data.subjects || []).forEach(sub => {
-                (sub.chapters || []).forEach(chap => {
-                    if ((chap.questionIds || []).some(qid => idSet.has(qid))) {
-                        state.data.examUpdatedAtMap[chap.id] = nowTs;
-                    }
-                });
-            });
-        }
-
-        function getUpdatedAttemptedExams() {
-            const map = (state.data && state.data.examUpdatedAtMap && typeof state.data.examUpdatedAtMap === "object")
-                ? state.data.examUpdatedAtMap
-                : null;
-            if (!map || !Array.isArray(state.localHistory) || state.localHistory.length === 0) return [];
-            const ackMap = loadAckExamUpdatesMap();
-            const latestAttemptByKey = new Map();
-            state.localHistory.forEach(h => {
-                if (!h) return;
-                const ts = Number(h.timestamp || 0);
-                if (!ts) return;
-                if (h.examId) {
-                    const prev = latestAttemptByKey.get("id:" + h.examId) || 0;
-                    if (ts > prev) latestAttemptByKey.set("id:" + h.examId, ts);
-                }
-                if (h.examTitle) {
-                    const prevT = latestAttemptByKey.get("t:" + String(h.examTitle).trim()) || 0;
-                    if (ts > prevT) latestAttemptByKey.set("t:" + String(h.examTitle).trim(), ts);
-                }
-            });
-
-            const results = [];
-            (state.data.subjects || []).forEach(sub => {
-                (sub.chapters || []).forEach(chap => {
-                    const updatedAt = Number(map[chap.id] || 0);
-                    if (!updatedAt) return;
-                    const lastAttempted = Math.max(
-                        latestAttemptByKey.get("id:" + chap.id) || 0,
-                        latestAttemptByKey.get("t:" + String(chap.title || "").trim()) || 0
-                    );
-                    if (!lastAttempted) return;
-                    const ackedAt = Number(ackMap[chap.id] || 0);
-                    if (updatedAt > lastAttempted && updatedAt > ackedAt) {
-                        results.push({
-                            subjectId: sub.id,
-                            subjectName: sub.name,
-                            examId: chap.id,
-                            examTitle: chap.title,
-                            updatedAt
-                        });
-                    }
-                });
-            });
-            results.sort((a, b) => b.updatedAt - a.updatedAt);
-            return results;
-        }
-
-        function dismissExamUpdateNotice() {
-            const list = getUpdatedAttemptedExams();
-            const ackMap = loadAckExamUpdatesMap();
-            const nowTs = Date.now();
-            list.forEach(item => {
-                ackMap[item.examId] = Math.max(nowTs, item.updatedAt);
-            });
-            saveAckExamUpdatesMap(ackMap);
-            syncExamContentUpdateTopBar();
-            if (state.view === "subject") renderApp();
-        }
-
-        function openUpdatedExamNoticeTarget(subjectId, examId) {
-            openSubject(subjectId, "practice");
-            setTimeout(() => {
-                openChapterModal(subjectId, examId);
-            }, 60);
-        }
-
-        function syncExamContentUpdateTopBar() {
-            let bar = document.getElementById("exam-content-update-top-bar");
-            const canShow = (state.view === "home" || state.view === "subject") && !state.session;
-            const updatedExams = canShow ? getUpdatedAttemptedExams() : [];
-            if (!canShow || updatedExams.length === 0) {
-                if (bar) bar.remove();
-                return;
-            }
-            if (!bar) {
-                bar = document.createElement("div");
-                bar.id = "exam-content-update-top-bar";
-                bar.className = "sticky top-0 z-40 bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-400 text-white shadow-sm";
-                document.body.prepend(bar);
-            }
-            const shown = updatedExams.slice(0, 3);
-            const extraCount = updatedExams.length - shown.length;
-            bar.innerHTML = `
-                <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span class="font-extrabold inline-flex items-center gap-1 shrink-0">
-                            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>
-                            <span>Đề bạn đã làm vừa có cập nhật đáp án/câu hỏi:</span>
-                        </span>
-                        ${shown.map(item => `
-                            <button type="button" onclick="openUpdatedExamNoticeTarget('${escapeHTML(item.subjectId).replace(/'/g, "&#39;")}', '${escapeHTML(item.examId).replace(/'/g, "&#39;")}')"
-                                class="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-[11px] truncate max-w-[210px] transition">
-                                ${escapeHTML(item.examTitle)}
-                            </button>
-                        `).join("")}
-                        ${extraCount > 0 ? `<span class="text-[11px] font-bold text-white/90">+${extraCount} đề khác</span>` : ''}
-                    </div>
-                    <button type="button" onclick="dismissExamUpdateNotice()"
-                        class="px-2.5 py-1 rounded-lg bg-white text-indigo-700 hover:bg-blue-50 font-extrabold text-[11px] shrink-0 shadow-2xs transition">
-                        Đã xem
-                    </button>
-                </div>
-            `;
-            if (window.lucide) window.lucide.createIcons({ root: bar });
-        }
-
         function showWebUpdateBanner() {
             if (state.view === "exam" || Boolean(state.session) || state.view === "admin") {
                 pendingWebUpdateBanner = true;
@@ -2288,8 +2184,7 @@
                 questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {},
                 pldc2025ResultNotice: typeof raw.pldc2025ResultNotice === "string" ? raw.pldc2025ResultNotice : "",
                 pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : "",
-                profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {},
-                examUpdatedAtMap: raw.examUpdatedAtMap && typeof raw.examUpdatedAtMap === "object" ? raw.examUpdatedAtMap : {}
+                profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {}
             };
         }
 
@@ -2952,7 +2847,6 @@
                                     <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${isBlueRow ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}">
                                         Bài ${idx + 1}
                                     </span>
-                                    ${getUpdatedAttemptedExams().some(u => u.examId === chap.id) ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">Mới cập nhật</span>` : ''}
                                 </div>
                                 <h4 class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHTML(chap.title)}</h4>
                                 <div class="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-500">
@@ -6349,26 +6243,24 @@
 
         async function loadAdminDailyStats(force = false) {
             if (!db) return;
-            const today = getTodayDateKeyVN();
-            if (state.adminDailyStats?.loaded && state.adminDailyStats.dateKey === today && !force) return;
-            state.adminDailyStats = { ...(state.adminDailyStats || {}), dateKey: today, loading: true };
+            const todayVN = getTodayDateKeyVN();
+            if (state.adminDailyStats?.loaded && state.adminDailyStats.dateKey === todayVN && !force) return;
+            state.adminDailyStats = { ...(state.adminDailyStats || {}), dateKey: todayVN, loading: true };
             if (state.view === "admin") renderApp();
             try {
-                const snaps = await Promise.all(
-                    Array.from({ length: 5 }, (_, i) => getDoc(doc(db, "lt560_stats", `daily_${today}_${i}`)))
+                const dailySnaps = await Promise.all(
+                    Array.from({ length: 5 }, (_, i) => getDoc(doc(db, "lt560_stats", `daily_${todayVN}_${i}`)))
                 );
-                let uniqueVisitors = 0, pageVisits = 0, estReads = 0, estWrites = 0;
-                snaps.forEach(s => {
+                let uniqueVisitors = 0, pageVisits = 0;
+                dailySnaps.forEach(s => {
                     if (!s.exists()) return;
                     const d = s.data() || {};
                     uniqueVisitors += Number(d.uniqueVisitors) || 0;
                     pageVisits += Number(d.pageVisits) || 0;
-                    estReads += Number(d.estReads) || 0;
-                    estWrites += Number(d.estWrites) || 0;
                 });
-                state.adminDailyStats = { dateKey: today, uniqueVisitors, pageVisits, estReads, estWrites, loaded: true, loading: false };
+                state.adminDailyStats = { dateKey: todayVN, uniqueVisitors, pageVisits, loaded: true, loading: false };
             } catch (e) {
-                state.adminDailyStats = { ...(state.adminDailyStats || {}), dateKey: today, loaded: true, loading: false };
+                state.adminDailyStats = { ...(state.adminDailyStats || {}), dateKey: todayVN, loaded: true, loading: false };
             }
             if (state.view === "admin") renderApp();
         }
@@ -8796,7 +8688,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <div class="text-xs font-extrabold uppercase text-emerald-700">Khảo sát hôm nay (${formatDateKeyVN(state.adminDailyStats?.dateKey || getTodayDateKeyVN())})</div>
-                                <div class="text-[11px] text-slate-500">Đếm chuẩn dù vượt 300 người • Số đọc/ghi là ước tính từ lúc cập nhật bản mới</div>
+                                <div class="text-[11px] text-slate-500">Người vào & lượt mở: tính từ 0:00 VN • Đã tạm tắt tự ghi ước tính đọc/ghi để tiết kiệm quota miễn phí</div>
                             </div>
                             <button type="button" onclick="loadAdminDailyStats(true)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">
                                 ${state.adminDailyStats?.loading ? 'Đang tải...' : 'Làm mới (5 đọc)'}
@@ -8811,13 +8703,9 @@
                                 <div class="text-[10px] font-bold uppercase text-indigo-700">Số lần mở web</div>
                                 <div class="text-lg sm:text-xl font-black text-indigo-800 mt-0.5">${Number(state.adminDailyStats?.pageVisits || 0).toLocaleString('vi-VN')}</div>
                             </div>
-                            <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase text-amber-800">Lượt đọc ước tính</div>
-                                <div class="text-lg sm:text-xl font-black text-amber-900 mt-0.5">${Number(state.adminDailyStats?.estReads || 0).toLocaleString('vi-VN')} <span class="text-[10px] font-semibold text-amber-700">/ 50k</span></div>
-                            </div>
-                            <div class="rounded-xl bg-rose-50/70 border border-rose-200 px-3 py-2">
-                                <div class="text-[10px] font-bold uppercase text-rose-700">Lượt ghi ước tính</div>
-                                <div class="text-lg sm:text-xl font-black text-rose-800 mt-0.5">${Number(state.adminDailyStats?.estWrites || 0).toLocaleString('vi-VN')} <span class="text-[10px] font-semibold text-rose-700">/ 20k</span></div>
+                            <div class="col-span-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 flex flex-col justify-center">
+                                <div class="text-[10px] font-bold uppercase text-slate-600">Lượt đọc / ghi Firebase (chu kỳ reset ${getQuotaResetLabelVN()})</div>
+                                <div class="text-xs text-slate-700 mt-0.5">Xem trực tiếp trên <a href="https://console.firebase.google.com/project/cac-mon-dai-cuong/overview" target="_blank" rel="noopener noreferrer" class="font-bold text-blue-600 hover:underline">Firebase Console ↗</a> (0 write phụ).</div>
                             </div>
                         </div>
                     </div>
@@ -10111,8 +9999,6 @@
                 }
             });
 
-            if (!state.data.examUpdatedAtMap || typeof state.data.examUpdatedAtMap !== "object") state.data.examUpdatedAtMap = {};
-            state.data.examUpdatedAtMap[chap.id] = Date.now();
             await saveSystemBundleToCloud(`Đã thêm/cập nhật 6 câu bổ sung PLĐC 2025-2026 (tổng đề hiện tại: ${chap.questionIds.length} câu, thanh tích lũy vẫn giữ 560 câu)!`);
             renderApp();
             alert(`✅ Đã bổ sung vào "${chap.title}"${folder ? ` (thư mục: ${folder.name})` : ''}\n• Thêm mới: ${addedCount} câu\n• Cập nhật sẵn: ${updatedCount} câu${movedFromWrongChap > 0 ? `\n• Đã tự gỡ khỏi đề cũ (như 2024 - 2025): ${movedFromWrongChap} câu` : ''}\n• KHÔNG thêm vào đề thi thử\n• Thanh tích lũy vẫn giữ nguyên 560 câu`);
@@ -10303,7 +10189,6 @@
                 explanation: document.getElementById("edit-q-exp").value.trim()
             };
 
-            markChaptersUpdatedForQuestionIds([qId]);
             state.adminEditingQuestionId = null;
             await saveSystemBundleToCloud("Đã cập nhật câu hỏi và tự động đồng bộ sang mọi đề thi!");
             renderApp();
@@ -10890,7 +10775,6 @@
 
         function renderApp() {
             syncHeaderState();
-            syncExamContentUpdateTopBar();
             const root = document.getElementById("app-root");
             const navHome = document.getElementById("nav-home");
             const navHistory = document.getElementById("nav-history");
@@ -10970,8 +10854,6 @@
             renderStarredBankReviewBody,
             unstarQuestionFromModal,
             openStarredBankStartModal,
-            dismissExamUpdateNotice,
-            openUpdatedExamNoticeTarget,
             closeWrongBankReviewModal,
             openWrongBankStartModal,
             openChapterModal,
@@ -11049,6 +10931,8 @@
             deleteAdminLearner,
             onAdminVisitorSearchInput,
             getTodayDateKeyVN,
+            getTodayDateKeyPT,
+            getQuotaResetLabelVN,
             formatDateKeyVN,
             loadAdminVisitorsList,
             toggleAdminVisitorList,
