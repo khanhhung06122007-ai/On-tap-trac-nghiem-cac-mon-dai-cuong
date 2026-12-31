@@ -130,6 +130,25 @@
             animation: ny2027Shimmer 3s linear infinite;
         }
         .ny2027-badge-float { animation: ny2027Float 2.4s ease-in-out infinite; }
+        @keyframes ny2027Sway {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(6deg); }
+        }
+        @keyframes ny2027PetalFall {
+            0% { transform: translateY(-30px) rotate(0deg) translateX(0px); opacity: 0; }
+            12% { opacity: 0.95; }
+            100% { transform: translateY(105vh) rotate(360deg) translateX(48px); opacity: 0; }
+        }
+        .ny2027-lantern { transform-origin: top center; animation: ny2027Sway 2.8s ease-in-out infinite; }
+        .ny2027-lantern-delay { transform-origin: top center; animation: ny2027Sway 3.3s ease-in-out infinite reverse; }
+        .ny2027-petal {
+            position: fixed;
+            top: -24px;
+            pointer-events: none;
+            z-index: 121;
+            animation: ny2027PetalFall linear infinite;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-900 overflow-x-clip">
@@ -698,7 +717,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-31-v25-108";
+        const APP_BUILD_VERSION = "2026-12-31-v25-109";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -11445,8 +11464,8 @@
         let _ny2027Raf = null;
         let _ny2027SpawnTimer = null;
         let _ny2027AudioCtx = null;
+        let _ny2027NoiseBuf = null;
         let _ny2027SoundOn = false;
-        let _ny2027SoundTimer = null;
         let _ny2027Active = false;
 
         function ensureNY2027AudioContext() {
@@ -11458,75 +11477,95 @@
             if (_ny2027AudioCtx.state === "suspended") {
                 _ny2027AudioCtx.resume().catch(() => {});
             }
+            if (!_ny2027NoiseBuf && _ny2027AudioCtx) {
+                const len = Math.floor(_ny2027AudioCtx.sampleRate * 1.2);
+                const buf = _ny2027AudioCtx.createBuffer(1, len, _ny2027AudioCtx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+                _ny2027NoiseBuf = buf;
+            }
             return _ny2027AudioCtx;
         }
 
-        function playNY2027FireworkPop(gainScale = 1) {
+        // Tiếng rít phóng pháo hoa bay lên trời ("vút...")
+        function playNY2027LaunchWhoosh() {
+            if (!_ny2027SoundOn) return;
             const ctx = ensureNY2027AudioContext();
-            if (!ctx || ctx.state !== "running") return;
+            if (!ctx || ctx.state !== "running" || !_ny2027NoiseBuf) return;
             const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = _ny2027NoiseBuf;
 
-            // Tiếng nổ pháo hoa trầm nhẹ
-            const bufferSize = Math.floor(ctx.sampleRate * 0.28);
-            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
-            }
-            const noise = ctx.createBufferSource();
-            noise.buffer = buffer;
+            const bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(650 + Math.random() * 200, now);
+            bp.frequency.exponentialRampToValueAtTime(2400 + Math.random() * 600, now + 0.55);
+            bp.Q.value = 3.2;
 
-            const filter = ctx.createBiquadFilter();
-            filter.type = "bandpass";
-            filter.frequency.setValueAtTime(700 + Math.random() * 900, now);
-            filter.Q.value = 0.8;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.055, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
 
-            const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.18 * gainScale, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
-            noise.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            noise.start(now);
-
-            // Lách tách nhẹ
-            for (let k = 0; k < 3; k++) {
-                const t = now + 0.05 + k * 0.05 + Math.random() * 0.04;
-                const osc = ctx.createOscillator();
-                const cg = ctx.createGain();
-                osc.type = "triangle";
-                osc.frequency.setValueAtTime(1400 + Math.random() * 1400, t);
-                cg.gain.setValueAtTime(0.03 * gainScale, t);
-                cg.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-                osc.connect(cg);
-                cg.connect(ctx.destination);
-                osc.start(t);
-                osc.stop(t + 0.05);
-            }
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(ctx.destination);
+            src.start(now, Math.random() * 0.4, 0.62);
         }
 
-        function playNY2027Chime() {
+        // Tiếng nổ pháo hoa thật ("BÙM!" trầm dày + tiếng dội + tàn pháo lách tách)
+        function playNY2027RealBoom(intensity = 1) {
+            if (!_ny2027SoundOn) return;
             const ctx = ensureNY2027AudioContext();
-            if (!ctx || ctx.state !== "running") return;
+            if (!ctx || ctx.state !== "running" || !_ny2027NoiseBuf) return;
             const now = ctx.currentTime;
-            // Giai điệu vui tươi ngắn (ngũ cung chúc mừng)
-            const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-            const times = [0.00, 0.12, 0.24, 0.38, 0.56, 0.70];
-            notes.forEach((freq, i) => {
-                const t = now + times[i];
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.setValueAtTime(freq, t);
-                g.gain.setValueAtTime(0.001, t);
-                g.gain.linearRampToValueAtTime(0.11, t + 0.02);
-                g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-                osc.connect(g);
-                g.connect(ctx.destination);
-                osc.start(t);
-                osc.stop(t + 0.38);
-            });
+
+            // 1. Sub-bass punch ("BÙM")
+            const sub = ctx.createOscillator();
+            const subG = ctx.createGain();
+            sub.type = "sine";
+            sub.frequency.setValueAtTime(125 + Math.random() * 25, now);
+            sub.frequency.exponentialRampToValueAtTime(32, now + 0.36);
+            subG.gain.setValueAtTime(0.32 * intensity, now);
+            subG.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            sub.connect(subG);
+            subG.connect(ctx.destination);
+            sub.start(now);
+            sub.stop(now + 0.45);
+
+            // 2. Low-pass boom tail (tiếng dội không khí ngoài trời)
+            const boom = ctx.createBufferSource();
+            boom.buffer = _ny2027NoiseBuf;
+            const lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(980 + Math.random() * 280, now);
+            lp.frequency.exponentialRampToValueAtTime(140, now + 0.78);
+            const bg = ctx.createGain();
+            bg.gain.setValueAtTime(0.34 * intensity, now);
+            bg.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+            boom.connect(lp);
+            lp.connect(bg);
+            bg.connect(ctx.destination);
+            boom.start(now, 0, 0.88);
+
+            // 3. Tiếng tàn pháo nổ lách tách sau cú nổ chính
+            const crackleCount = 8 + Math.floor(Math.random() * 7);
+            for (let i = 0; i < crackleCount; i++) {
+                const t = now + 0.14 + Math.random() * 0.72;
+                const pop = ctx.createBufferSource();
+                pop.buffer = _ny2027NoiseBuf;
+                const hp = ctx.createBiquadFilter();
+                hp.type = "highpass";
+                hp.frequency.setValueAtTime(1800 + Math.random() * 2200, t);
+                const pg = ctx.createGain();
+                const vol = (0.04 + Math.random() * 0.085) * intensity;
+                pg.gain.setValueAtTime(vol, t);
+                pg.gain.exponentialRampToValueAtTime(0.001, t + 0.025 + Math.random() * 0.035);
+                pop.connect(hp);
+                hp.connect(pg);
+                pg.connect(ctx.destination);
+                pop.start(t, Math.random() * 0.8, 0.07);
+            }
         }
 
         function startNY2027Sound(isUserClick = false) {
@@ -11535,20 +11574,14 @@
             const begin = () => {
                 _ny2027SoundOn = true;
                 updateNY2027SoundBtn();
-                playNY2027Chime();
-                playNY2027FireworkPop(1);
-                if (_ny2027SoundTimer) clearInterval(_ny2027SoundTimer);
-                _ny2027SoundTimer = setInterval(() => {
-                    if (!_ny2027Active || !_ny2027SoundOn) return;
-                    playNY2027FireworkPop(0.75);
-                }, 1450);
+                playNY2027LaunchWhoosh();
+                setTimeout(() => playNY2027RealBoom(1.0), 220);
             };
             if (ctx.state === "running") {
                 begin();
             } else if (isUserClick) {
                 ctx.resume().then(() => { if (ctx.state === "running") begin(); }).catch(() => {});
             } else {
-                // Nếu trình duyệt chặn tự phát âm thanh -> mở tiếng khi người dùng chạm lần đầu
                 const unlock = () => {
                     if (!_ny2027Active) return;
                     const c = ensureNY2027AudioContext();
@@ -11560,10 +11593,6 @@
 
         function stopNY2027Sound() {
             _ny2027SoundOn = false;
-            if (_ny2027SoundTimer) {
-                clearInterval(_ny2027SoundTimer);
-                _ny2027SoundTimer = null;
-            }
             updateNY2027SoundBtn();
         }
 
@@ -11576,14 +11605,14 @@
             const btn = document.getElementById("ny2027-sound-btn");
             if (!btn) return;
             btn.innerHTML = _ny2027SoundOn
-                ? '🔊 Đang phát tiếng pháo hoa'
+                ? '🔊 Đang bật tiếng pháo hoa'
                 : '🔇 Bật tiếng pháo hoa';
         }
 
         function startNY2027FireworksCanvas(canvas) {
             if (!canvas) return;
             const ctx = canvas.getContext("2d");
-            const colors = ["#facc15", "#fb7185", "#f472b6", "#38bdf8", "#34d399", "#fb923c", "#fde047", "#c084fc", "#ffffff"];
+            const colors = ["#facc15", "#ff3b5c", "#ff77a9", "#38bdf8", "#34d399", "#fb923c", "#fde047", "#e879f9", "#ffffff"];
             let rockets = [];
             let particles = [];
 
@@ -11596,61 +11625,64 @@
             canvas._nyResize = resize;
 
             const launchRocket = () => {
-                const x = canvas.width * (0.1 + Math.random() * 0.8);
-                const targetY = canvas.height * (0.12 + Math.random() * 0.42);
+                const x = canvas.width * (0.08 + Math.random() * 0.84);
+                const targetY = canvas.height * (0.1 + Math.random() * 0.38);
                 const color = colors[Math.floor(Math.random() * colors.length)];
                 rockets.push({
                     x,
                     y: canvas.height + 10,
-                    vx: (Math.random() - 0.5) * 1.4,
-                    vy: -(8.5 + Math.random() * 3.8),
+                    vx: (Math.random() - 0.5) * 1.6,
+                    vy: -(9.2 + Math.random() * 4.2),
                     targetY,
                     color
                 });
+                if (Math.random() > 0.35) playNY2027LaunchWhoosh();
             };
 
             const explode = (x, y, baseColor) => {
-                const count = 42 + Math.floor(Math.random() * 28);
+                const count = 56 + Math.floor(Math.random() * 36);
                 const dualColor = colors[Math.floor(Math.random() * colors.length)];
                 for (let i = 0; i < count; i++) {
-                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
-                    const speed = 1.6 + Math.random() * 4.8;
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+                    const speed = 1.8 + Math.random() * 5.6;
                     particles.push({
                         x, y,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
                         alpha: 1,
-                        decay: 0.012 + Math.random() * 0.012,
+                        decay: 0.011 + Math.random() * 0.011,
                         color: i % 3 === 0 ? dualColor : baseColor,
-                        size: 1.8 + Math.random() * 2.2
+                        size: 2 + Math.random() * 2.5,
+                        sparkle: Math.random() > 0.65
                     });
                 }
+                playNY2027RealBoom(0.68 + Math.random() * 0.42);
             };
 
-            // Bắn ngay 3 quả đầu tiên cho rực rỡ
+            // Loạt pháo mở màn rực rỡ
             launchRocket();
-            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 220);
-            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 460);
+            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 280);
+            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 560);
 
             _ny2027SpawnTimer = setInterval(() => {
                 if (!_ny2027Active) return;
                 launchRocket();
-                if (Math.random() > 0.45) setTimeout(() => { if (_ny2027Active) launchRocket(); }, 180);
-            }, 850);
+                if (Math.random() > 0.4) setTimeout(() => { if (_ny2027Active) launchRocket(); }, 240);
+            }, 950);
 
             const tick = () => {
                 if (!_ny2027Active) return;
-                ctx.fillStyle = "rgba(9, 13, 30, 0.22)";
+                ctx.fillStyle = "rgba(18, 6, 20, 0.22)";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 for (let i = rockets.length - 1; i >= 0; i--) {
                     const r = rockets[i];
                     r.x += r.vx;
                     r.y += r.vy;
-                    r.vy += 0.06;
+                    r.vy += 0.065;
                     ctx.beginPath();
-                    ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
-                    ctx.fillStyle = "#fff7ed";
+                    ctx.arc(r.x, r.y, 2.8, 0, Math.PI * 2);
+                    ctx.fillStyle = "#fef08a";
                     ctx.fill();
                     if (r.y <= r.targetY || r.vy >= 0) {
                         explode(r.x, r.y, r.color);
@@ -11662,14 +11694,15 @@
                     const p = particles[i];
                     p.x += p.vx;
                     p.y += p.vy;
-                    p.vy += 0.055;
+                    p.vy += 0.06;
                     p.vx *= 0.985;
                     p.alpha -= p.decay;
                     if (p.alpha <= 0) {
                         particles.splice(i, 1);
                         continue;
                     }
-                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    const blink = p.sparkle && Math.random() > 0.55 ? 0.35 : 1;
+                    ctx.globalAlpha = Math.max(0, p.alpha * blink);
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                     ctx.fillStyle = p.color;
@@ -11679,6 +11712,20 @@
                 _ny2027Raf = requestAnimationFrame(tick);
             };
             _ny2027Raf = requestAnimationFrame(tick);
+        }
+
+        function spawnNY2027Petals(overlay) {
+            const glyphs = ["🌸", "🌼", "✨", "🌸", "🌼", "🧧"];
+            for (let i = 0; i < 20; i++) {
+                const el = document.createElement("span");
+                el.className = "ny2027-petal";
+                el.textContent = glyphs[i % glyphs.length];
+                el.style.left = `${(i * 5.2 + Math.random() * 4) % 98}%`;
+                el.style.fontSize = `${14 + Math.random() * 14}px`;
+                el.style.animationDuration = `${5.5 + Math.random() * 5}s`;
+                el.style.animationDelay = `${Math.random() * 4}s`;
+                overlay.appendChild(el);
+            }
         }
 
         function showNewYear2027Popup(isTest = false) {
@@ -11693,42 +11740,72 @@
 
             overlay = document.createElement("div");
             overlay.id = "ny2027-overlay";
-            overlay.className = "fixed inset-0 z-[120] flex items-center justify-center p-4";
-            overlay.style.background = "rgba(9, 13, 30, 0.78)";
+            overlay.className = "fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-hidden";
+            overlay.style.background = "radial-gradient(circle at top, #4c0519 0%, #1c0512 58%, #090616 100%)";
             overlay.innerHTML = `
                 <canvas id="ny2027-fireworks-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-                <div class="relative z-10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/90 bg-white ny2027-card-anim">
-                    <div class="relative px-6 pt-7 pb-6 text-center text-white overflow-hidden"
-                        style="background: linear-gradient(135deg, #1e1b4b 0%, #881337 48%, #be123c 78%, #d97706 100%);">
+                <div class="relative z-10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-[3px] border-amber-300 bg-white ny2027-card-anim"
+                    style="box-shadow: 0 0 36px rgba(250, 204, 21, 0.45), 0 18px 45px rgba(0,0,0,0.6);">
+                    <div class="relative px-6 pt-8 pb-6 text-center text-white overflow-hidden"
+                        style="background: linear-gradient(135deg, #7f1d1d 0%, #be123c 38%, #e11d48 68%, #f59e0b 100%);">
+
+                        <!-- Cành mai vàng góc trái -->
+                        <svg viewBox="0 0 120 110" class="w-24 h-24 absolute -top-2 -left-2 pointer-events-none opacity-95">
+                            <path d="M-4,8 Q34,26 78,42 Q96,49 112,62" stroke="#451a03" stroke-width="4" fill="none" stroke-linecap="round"/>
+                            <path d="M24,20 Q40,6 54,10" stroke="#451a03" stroke-width="2.5" fill="none"/>
+                            <g transform="translate(26,22)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(52,14) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(64,38) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(88,52) scale(0.75)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <circle cx="44" cy="34" r="3" fill="#4ade80"/><circle cx="76" cy="32" r="2.8" fill="#86efac"/>
+                        </svg>
+
+                        <!-- Cành đào hồng góc phải -->
+                        <svg viewBox="0 0 120 110" class="w-24 h-24 absolute -top-2 -right-2 pointer-events-none opacity-95">
+                            <path d="M124,10 Q84,26 42,46 Q24,54 10,68" stroke="#4c0519" stroke-width="4" fill="none" stroke-linecap="round"/>
+                            <path d="M96,22 Q80,6 64,12" stroke="#4c0519" stroke-width="2.5" fill="none"/>
+                            <g transform="translate(92,24)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(68,14) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(56,42) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(34,58) scale(0.75)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <circle cx="76" cy="36" r="3" fill="#4ade80"/><circle cx="44" cy="34" r="2.8" fill="#86efac"/>
+                        </svg>
+
+                        <!-- Đèn lồng đỏ treo 2 bên -->
+                        <div class="ny2027-lantern absolute left-3 top-14 text-2xl select-none">🏮</div>
+                        <div class="ny2027-lantern-delay absolute right-3 top-14 text-2xl select-none">🏮</div>
+
                         <button type="button" onclick="closeNewYear2027Popup()"
                             aria-label="Đóng thông báo"
-                            class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition">
+                            class="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white font-bold flex items-center justify-center transition">
                             ✕
                         </button>
-                        <div class="ny2027-badge-float inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-300/25 border border-amber-200/70 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider mb-2.5">
-                            🎆 Chào Xuân Mới • 01/01/2027 🎆
+
+                        <div class="relative z-10 ny2027-badge-float inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-300/30 border border-amber-200/80 text-amber-100 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                            🧨 Chào Xuân 2027 • 01/01/2027 🎆
                         </div>
-                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight ny2027-title-shimmer">
+                        <h2 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight leading-tight ny2027-title-shimmer drop-shadow">
                             CHÚC MỪNG<br>NĂM MỚI 2027
                         </h2>
-                        <div class="mt-2 text-lg tracking-widest">✨🎉🥂🎇✨</div>
+                        <div class="relative z-10 mt-2 text-lg tracking-widest">🌸 🌼 🧨 🧧 🎆 🌼 🌸</div>
                     </div>
-                    <div class="p-5 sm:p-6 text-center space-y-4 bg-white">
-                        <p class="text-sm sm:text-[15px] font-semibold text-slate-700 leading-relaxed">
-                            Kính chúc bạn một năm mới <strong>2027</strong> thật nhiều sức khỏe, bình an, niềm vui và bứt phá rực rỡ!
+
+                    <div class="p-5 sm:p-6 text-center space-y-3.5 bg-gradient-to-b from-amber-50/70 via-white to-rose-50/60">
+                        <p class="text-sm sm:text-[15px] font-semibold text-slate-800 leading-relaxed">
+                            Chúc bạn một năm mới <strong>2027</strong> rực rỡ, nhiều sức khỏe, vạn sự như ý, học đâu nhớ đó và luôn thật vui!
                         </p>
-                        <div class="rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-300 px-4 py-3 text-sm font-black text-amber-900 shadow-xs">
-                            🎓 Chúc bạn thi môn nào cũng đạt <span class="text-rose-600">10 điểm</span> &amp; <span class="text-rose-600">A+</span>! ✨
+                        <div class="rounded-2xl bg-gradient-to-r from-red-50 via-amber-50 to-pink-50 border-2 border-amber-400 px-4 py-3 text-sm font-black text-red-800 shadow-xs">
+                            🎓 Chúc bạn thi môn nào cũng đạt <span class="text-rose-600 text-base">10 điểm</span> &amp; <span class="text-amber-600 text-base">A+</span>! 🧧✨
                         </div>
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
                             <button type="button" id="ny2027-sound-btn" onclick="toggleNY2027Sound()"
-                                class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold transition">
+                                class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 text-xs font-extrabold transition">
                                 🔇 Bật tiếng pháo hoa
                             </button>
                             <button type="button" onclick="closeNewYear2027Popup()"
                                 class="w-full sm:flex-1 px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black shadow-md transition hover:opacity-95"
-                                style="background: linear-gradient(90deg, #e11d48 0%, #f97316 55%, #eab308 100%);">
-                                Cảm ơn &amp; Tiếp tục ôn tập
+                                style="background: linear-gradient(90deg, #b91c1c 0%, #e11d48 45%, #f59e0b 100%);">
+                                Nhận lộc &amp; Tiếp tục ôn tập
                             </button>
                         </div>
                         ${isTest ? `<div class="text-[10.5px] font-bold text-slate-400">(Chế độ xem thử • Không đánh dấu đã xem)</div>` : ''}
@@ -11736,6 +11813,7 @@
                 </div>
             `;
             document.body.appendChild(overlay);
+            spawnNY2027Petals(overlay);
             startNY2027FireworksCanvas(document.getElementById("ny2027-fireworks-canvas"));
             startNY2027Sound(false);
         }
@@ -11769,16 +11847,13 @@
             if (seen) return;
 
             const now = Date.now();
-            // Qua 00:00 ngày 02/01/2027 giờ VN -> không hiện nữa
             if (now >= NY2027_END_MS) return;
 
-            // Đang trong ngày 01/01/2027 giờ VN -> hiện ngay lần đầu vào
             if (now >= NY2027_START_MS) {
                 setTimeout(() => showNewYear2027Popup(false), 350);
                 return;
             }
 
-            // Trước 00:00 -> hẹn giờ tự bật đúng khoảnh khắc giao thừa (bất kể đang làm bài hay không)
             const checkAndFire = () => {
                 let alreadySeen = false;
                 try { alreadySeen = localStorage.getItem(NY2027_SEEN_KEY) === "1"; } catch (e) {}
