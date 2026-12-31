@@ -717,7 +717,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-31-v25-109";
+        const APP_BUILD_VERSION = "2026-12-31-v25-110";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -11568,6 +11568,18 @@
             }
         }
 
+        function setupNY2027AudioPreUnlock() {
+            const preUnlock = () => {
+                const ctx = ensureNY2027AudioContext();
+                if (ctx && ctx.state === "suspended") {
+                    ctx.resume().catch(() => {});
+                }
+            };
+            ["pointerdown", "touchstart", "click", "keydown"].forEach(evt => {
+                document.addEventListener(evt, preUnlock, { once: true, passive: true });
+            });
+        }
+
         function startNY2027Sound(isUserClick = false) {
             const ctx = ensureNY2027AudioContext();
             if (!ctx) return;
@@ -11577,17 +11589,28 @@
                 playNY2027LaunchWhoosh();
                 setTimeout(() => playNY2027RealBoom(1.0), 220);
             };
+            _ny2027SoundOn = true;
+            updateNY2027SoundBtn();
             if (ctx.state === "running") {
                 begin();
-            } else if (isUserClick) {
-                ctx.resume().then(() => { if (ctx.state === "running") begin(); }).catch(() => {});
-            } else {
+                return;
+            }
+            ctx.resume().then(() => {
+                if (ctx.state === "running" && _ny2027Active && _ny2027SoundOn) begin();
+            }).catch(() => {});
+            if (!isUserClick) {
                 const unlock = () => {
-                    if (!_ny2027Active) return;
+                    if (!_ny2027Active || !_ny2027SoundOn) return;
                     const c = ensureNY2027AudioContext();
-                    if (c && c.state === "running" && !_ny2027SoundOn) begin();
+                    if (c) {
+                        c.resume().then(() => {
+                            if (c.state === "running" && _ny2027Active && _ny2027SoundOn) begin();
+                        }).catch(() => {});
+                    }
                 };
-                document.addEventListener("pointerdown", unlock, { once: true });
+                ["pointerdown", "touchstart", "click", "keydown"].forEach(evt => {
+                    document.addEventListener(evt, unlock, { once: true, passive: true });
+                });
             }
         }
 
@@ -11800,7 +11823,7 @@
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
                             <button type="button" id="ny2027-sound-btn" onclick="toggleNY2027Sound()"
                                 class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-400 text-xs font-extrabold transition">
-                                🔇 Bật tiếng pháo hoa
+                                🔊 Đang bật tiếng pháo hoa
                             </button>
                             <button type="button" onclick="closeNewYear2027Popup()"
                                 class="w-full sm:flex-1 px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black shadow-md transition hover:opacity-95"
@@ -11890,6 +11913,7 @@
             if (window.lucide) window.lucide.createIcons();
             setupDocumentProtectionListeners();
             bootSystem();
+            setupNY2027AudioPreUnlock();
             initNewYear2027Celebration();
         });
     </script>
