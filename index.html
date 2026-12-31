@@ -107,6 +107,29 @@
         .tree-sparkle-delay {
             animation: treeSparkle 2.2s ease-in-out 1.1s infinite;
         }
+    
+        @keyframes ny2027PopIn {
+            0% { opacity: 0; transform: scale(0.84) translateY(18px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes ny2027Float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-4px) scale(1.03); }
+        }
+        @keyframes ny2027Shimmer {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        .ny2027-card-anim { animation: ny2027PopIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .ny2027-title-shimmer {
+            background: linear-gradient(90deg, #fde047, #fff7ed, #facc15, #f9a8d4, #fde047);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: ny2027Shimmer 3s linear infinite;
+        }
+        .ny2027-badge-float { animation: ny2027Float 2.4s ease-in-out infinite; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-900 overflow-x-clip">
@@ -675,7 +698,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-31-v25-107";
+        const APP_BUILD_VERSION = "2026-12-31-v25-108";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -11412,10 +11435,387 @@
             renderApp
         });
 
+
+        // ===== CHÚC MỪNG NĂM MỚI 2027 (00:00 01/01/2027 -> 23:59:59 01/01/2027 giờ VN) =====
+        const NY2027_START_MS = Date.UTC(2026, 11, 31, 17, 0, 0); // 2027-01-01 00:00:00 +07:00
+        const NY2027_END_MS   = Date.UTC(2027, 0, 1, 17, 0, 0);   // 2027-01-02 00:00:00 +07:00
+        const NY2027_SEEN_KEY = "lt560_newyear_2027_seen_v1";
+
+        let _ny2027Timer = null;
+        let _ny2027Raf = null;
+        let _ny2027SpawnTimer = null;
+        let _ny2027AudioCtx = null;
+        let _ny2027SoundOn = false;
+        let _ny2027SoundTimer = null;
+        let _ny2027Active = false;
+
+        function ensureNY2027AudioContext() {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!_ny2027AudioCtx) {
+                try { _ny2027AudioCtx = new AC(); } catch (e) { return null; }
+            }
+            if (_ny2027AudioCtx.state === "suspended") {
+                _ny2027AudioCtx.resume().catch(() => {});
+            }
+            return _ny2027AudioCtx;
+        }
+
+        function playNY2027FireworkPop(gainScale = 1) {
+            const ctx = ensureNY2027AudioContext();
+            if (!ctx || ctx.state !== "running") return;
+            const now = ctx.currentTime;
+
+            // Tiếng nổ pháo hoa trầm nhẹ
+            const bufferSize = Math.floor(ctx.sampleRate * 0.28);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(700 + Math.random() * 900, now);
+            filter.Q.value = 0.8;
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.18 * gainScale, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            noise.start(now);
+
+            // Lách tách nhẹ
+            for (let k = 0; k < 3; k++) {
+                const t = now + 0.05 + k * 0.05 + Math.random() * 0.04;
+                const osc = ctx.createOscillator();
+                const cg = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(1400 + Math.random() * 1400, t);
+                cg.gain.setValueAtTime(0.03 * gainScale, t);
+                cg.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+                osc.connect(cg);
+                cg.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.05);
+            }
+        }
+
+        function playNY2027Chime() {
+            const ctx = ensureNY2027AudioContext();
+            if (!ctx || ctx.state !== "running") return;
+            const now = ctx.currentTime;
+            // Giai điệu vui tươi ngắn (ngũ cung chúc mừng)
+            const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+            const times = [0.00, 0.12, 0.24, 0.38, 0.56, 0.70];
+            notes.forEach((freq, i) => {
+                const t = now + times[i];
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.001, t);
+                g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.38);
+            });
+        }
+
+        function startNY2027Sound(isUserClick = false) {
+            const ctx = ensureNY2027AudioContext();
+            if (!ctx) return;
+            const begin = () => {
+                _ny2027SoundOn = true;
+                updateNY2027SoundBtn();
+                playNY2027Chime();
+                playNY2027FireworkPop(1);
+                if (_ny2027SoundTimer) clearInterval(_ny2027SoundTimer);
+                _ny2027SoundTimer = setInterval(() => {
+                    if (!_ny2027Active || !_ny2027SoundOn) return;
+                    playNY2027FireworkPop(0.75);
+                }, 1450);
+            };
+            if (ctx.state === "running") {
+                begin();
+            } else if (isUserClick) {
+                ctx.resume().then(() => { if (ctx.state === "running") begin(); }).catch(() => {});
+            } else {
+                // Nếu trình duyệt chặn tự phát âm thanh -> mở tiếng khi người dùng chạm lần đầu
+                const unlock = () => {
+                    if (!_ny2027Active) return;
+                    const c = ensureNY2027AudioContext();
+                    if (c && c.state === "running" && !_ny2027SoundOn) begin();
+                };
+                document.addEventListener("pointerdown", unlock, { once: true });
+            }
+        }
+
+        function stopNY2027Sound() {
+            _ny2027SoundOn = false;
+            if (_ny2027SoundTimer) {
+                clearInterval(_ny2027SoundTimer);
+                _ny2027SoundTimer = null;
+            }
+            updateNY2027SoundBtn();
+        }
+
+        function toggleNY2027Sound() {
+            if (_ny2027SoundOn) stopNY2027Sound();
+            else startNY2027Sound(true);
+        }
+
+        function updateNY2027SoundBtn() {
+            const btn = document.getElementById("ny2027-sound-btn");
+            if (!btn) return;
+            btn.innerHTML = _ny2027SoundOn
+                ? '🔊 Đang phát tiếng pháo hoa'
+                : '🔇 Bật tiếng pháo hoa';
+        }
+
+        function startNY2027FireworksCanvas(canvas) {
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const colors = ["#facc15", "#fb7185", "#f472b6", "#38bdf8", "#34d399", "#fb923c", "#fde047", "#c084fc", "#ffffff"];
+            let rockets = [];
+            let particles = [];
+
+            const resize = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            resize();
+            window.addEventListener("resize", resize);
+            canvas._nyResize = resize;
+
+            const launchRocket = () => {
+                const x = canvas.width * (0.1 + Math.random() * 0.8);
+                const targetY = canvas.height * (0.12 + Math.random() * 0.42);
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                rockets.push({
+                    x,
+                    y: canvas.height + 10,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: -(8.5 + Math.random() * 3.8),
+                    targetY,
+                    color
+                });
+            };
+
+            const explode = (x, y, baseColor) => {
+                const count = 42 + Math.floor(Math.random() * 28);
+                const dualColor = colors[Math.floor(Math.random() * colors.length)];
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+                    const speed = 1.6 + Math.random() * 4.8;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: 0.012 + Math.random() * 0.012,
+                        color: i % 3 === 0 ? dualColor : baseColor,
+                        size: 1.8 + Math.random() * 2.2
+                    });
+                }
+            };
+
+            // Bắn ngay 3 quả đầu tiên cho rực rỡ
+            launchRocket();
+            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 220);
+            setTimeout(() => { if (_ny2027Active) launchRocket(); }, 460);
+
+            _ny2027SpawnTimer = setInterval(() => {
+                if (!_ny2027Active) return;
+                launchRocket();
+                if (Math.random() > 0.45) setTimeout(() => { if (_ny2027Active) launchRocket(); }, 180);
+            }, 850);
+
+            const tick = () => {
+                if (!_ny2027Active) return;
+                ctx.fillStyle = "rgba(9, 13, 30, 0.22)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = rockets.length - 1; i >= 0; i--) {
+                    const r = rockets[i];
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    r.vy += 0.06;
+                    ctx.beginPath();
+                    ctx.arc(r.x, r.y, 2.6, 0, Math.PI * 2);
+                    ctx.fillStyle = "#fff7ed";
+                    ctx.fill();
+                    if (r.y <= r.targetY || r.vy >= 0) {
+                        explode(r.x, r.y, r.color);
+                        rockets.splice(i, 1);
+                    }
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.055;
+                    p.vx *= 0.985;
+                    p.alpha -= p.decay;
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                _ny2027Raf = requestAnimationFrame(tick);
+            };
+            _ny2027Raf = requestAnimationFrame(tick);
+        }
+
+        function showNewYear2027Popup(isTest = false) {
+            if (_ny2027Active) return;
+            _ny2027Active = true;
+            if (!isTest) {
+                try { localStorage.setItem(NY2027_SEEN_KEY, "1"); } catch (e) {}
+            }
+
+            let overlay = document.getElementById("ny2027-overlay");
+            if (overlay) overlay.remove();
+
+            overlay = document.createElement("div");
+            overlay.id = "ny2027-overlay";
+            overlay.className = "fixed inset-0 z-[120] flex items-center justify-center p-4";
+            overlay.style.background = "rgba(9, 13, 30, 0.78)";
+            overlay.innerHTML = `
+                <canvas id="ny2027-fireworks-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+                <div class="relative z-10 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300/90 bg-white ny2027-card-anim">
+                    <div class="relative px-6 pt-7 pb-6 text-center text-white overflow-hidden"
+                        style="background: linear-gradient(135deg, #1e1b4b 0%, #881337 48%, #be123c 78%, #d97706 100%);">
+                        <button type="button" onclick="closeNewYear2027Popup()"
+                            aria-label="Đóng thông báo"
+                            class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center transition">
+                            ✕
+                        </button>
+                        <div class="ny2027-badge-float inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-300/25 border border-amber-200/70 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider mb-2.5">
+                            🎆 Chào Xuân Mới • 01/01/2027 🎆
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-black tracking-tight leading-tight ny2027-title-shimmer">
+                            CHÚC MỪNG<br>NĂM MỚI 2027
+                        </h2>
+                        <div class="mt-2 text-lg tracking-widest">✨🎉🥂🎇✨</div>
+                    </div>
+                    <div class="p-5 sm:p-6 text-center space-y-4 bg-white">
+                        <p class="text-sm sm:text-[15px] font-semibold text-slate-700 leading-relaxed">
+                            Kính chúc bạn một năm mới <strong>2027</strong> thật nhiều sức khỏe, bình an, niềm vui và bứt phá rực rỡ!
+                        </p>
+                        <div class="rounded-2xl bg-gradient-to-r from-amber-50 via-yellow-50 to-rose-50 border-2 border-amber-300 px-4 py-3 text-sm font-black text-amber-900 shadow-xs">
+                            🎓 Chúc bạn thi môn nào cũng đạt <span class="text-rose-600">10 điểm</span> &amp; <span class="text-rose-600">A+</span>! ✨
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+                            <button type="button" id="ny2027-sound-btn" onclick="toggleNY2027Sound()"
+                                class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold transition">
+                                🔇 Bật tiếng pháo hoa
+                            </button>
+                            <button type="button" onclick="closeNewYear2027Popup()"
+                                class="w-full sm:flex-1 px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-black shadow-md transition hover:opacity-95"
+                                style="background: linear-gradient(90deg, #e11d48 0%, #f97316 55%, #eab308 100%);">
+                                Cảm ơn &amp; Tiếp tục ôn tập
+                            </button>
+                        </div>
+                        ${isTest ? `<div class="text-[10.5px] font-bold text-slate-400">(Chế độ xem thử • Không đánh dấu đã xem)</div>` : ''}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            startNY2027FireworksCanvas(document.getElementById("ny2027-fireworks-canvas"));
+            startNY2027Sound(false);
+        }
+
+        function closeNewYear2027Popup() {
+            _ny2027Active = false;
+            stopNY2027Sound();
+            if (_ny2027Raf) { cancelAnimationFrame(_ny2027Raf); _ny2027Raf = null; }
+            if (_ny2027SpawnTimer) { clearInterval(_ny2027SpawnTimer); _ny2027SpawnTimer = null; }
+            const canvas = document.getElementById("ny2027-fireworks-canvas");
+            if (canvas && canvas._nyResize) window.removeEventListener("resize", canvas._nyResize);
+            const overlay = document.getElementById("ny2027-overlay");
+            if (overlay) overlay.remove();
+        }
+
+        function testNewYear2027() {
+            showNewYear2027Popup(true);
+        }
+
+        function initNewYear2027Celebration() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("test2027") === "1") {
+                    setTimeout(() => showNewYear2027Popup(true), 300);
+                    return;
+                }
+            } catch (e) {}
+
+            let seen = false;
+            try { seen = localStorage.getItem(NY2027_SEEN_KEY) === "1"; } catch (e) {}
+            if (seen) return;
+
+            const now = Date.now();
+            // Qua 00:00 ngày 02/01/2027 giờ VN -> không hiện nữa
+            if (now >= NY2027_END_MS) return;
+
+            // Đang trong ngày 01/01/2027 giờ VN -> hiện ngay lần đầu vào
+            if (now >= NY2027_START_MS) {
+                setTimeout(() => showNewYear2027Popup(false), 350);
+                return;
+            }
+
+            // Trước 00:00 -> hẹn giờ tự bật đúng khoảnh khắc giao thừa (bất kể đang làm bài hay không)
+            const checkAndFire = () => {
+                let alreadySeen = false;
+                try { alreadySeen = localStorage.getItem(NY2027_SEEN_KEY) === "1"; } catch (e) {}
+                if (alreadySeen) {
+                    if (_ny2027Timer) clearInterval(_ny2027Timer);
+                    return;
+                }
+                const cur = Date.now();
+                if (cur >= NY2027_END_MS) {
+                    if (_ny2027Timer) clearInterval(_ny2027Timer);
+                    return;
+                }
+                if (cur >= NY2027_START_MS) {
+                    if (_ny2027Timer) clearInterval(_ny2027Timer);
+                    showNewYear2027Popup(false);
+                }
+            };
+            const delay = NY2027_START_MS - now;
+            if (delay <= 2 * 60 * 60 * 1000) {
+                _ny2027Timer = setInterval(checkAndFire, 1000);
+            } else {
+                setTimeout(checkAndFire, Math.min(delay, 60 * 60 * 1000));
+            }
+        }
+
+        Object.assign(window, {
+            showNewYear2027Popup,
+            closeNewYear2027Popup,
+            toggleNY2027Sound,
+            testNewYear2027
+        });
+
         window.addEventListener("DOMContentLoaded", () => {
             if (window.lucide) window.lucide.createIcons();
             setupDocumentProtectionListeners();
             bootSystem();
+            initNewYear2027Celebration();
         });
     </script>
     <!-- Modal chèn liên kết cho trình soạn thảo định dạng -->
