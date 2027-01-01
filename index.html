@@ -773,7 +773,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-121";
+        const APP_BUILD_VERSION = "2027-01-01-v25-122";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -6945,7 +6945,7 @@
 
         async function setAdminVisitorFilter(filterMode) {
             state.adminVisitorFilter = filterMode;
-            if (filterMode === "no_attempt" && !state.adminSubmitterIds) {
+            if (false) {
                 state.adminSubmitterCheckLoading = true;
                 renderApp();
                 try {
@@ -9310,18 +9310,14 @@
                                 </div>
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <button type="button" onclick="setAdminVisitorFilter('all')"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.adminVisitorFilter !== 'no_attempt' && state.adminVisitorFilter !== 'today' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                                        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.adminVisitorFilter !== 'today' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
                                         Tất cả (${state.adminVisitorsList.length})
                                     </button>
                                     <button type="button" onclick="setAdminVisitorFilter('today')"
                                         class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.adminVisitorFilter === 'today' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'}">
                                         Hôm nay (${todayVisitors.length})
                                     </button>
-                                    <button type="button" onclick="setAdminVisitorFilter('no_attempt')"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${state.adminVisitorFilter === 'no_attempt' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'}">
-                                        Chưa làm bài nào${noAttemptCount !== null ? ` (${noAttemptCount})` : ''}
-                                    </button>
-                                    <button onclick="state.adminSubmitterIds = null; loadAdminVisitorsList(true).then(() => { if (state.adminVisitorFilter === 'no_attempt') setAdminVisitorFilter('no_attempt'); });"
+                                    <button onclick="state.adminSubmitterIds = null; loadAdminVisitorsList(true);"
                                         class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold">Làm mới</button>
                                 </div>
                             </div>
@@ -9367,7 +9363,7 @@
                                         </div>
                                     </div>
                                     `;
-                                }).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? (state.adminVisitorFilter === 'today' ? 'Chưa có trình duyệt nào vào web trong hôm nay.' : (state.adminVisitorFilter === 'no_attempt' ? 'Tất cả người trong danh sách đều đã làm ít nhất 1 bài.' : 'Chưa có dữ liệu tên người truy cập mới.')) : 'Đang tải danh sách...'}</p>`}
+                                }).join("") || `<p class="p-4 text-center text-xs text-slate-400">${state.adminVisitorsListLoaded ? (state.adminVisitorFilter === 'today' ? 'Chưa có trình duyệt nào vào web trong hôm nay.' : 'Chưa có dữ liệu tên người truy cập mới.') : 'Đang tải danh sách...'}</p>`}
                                 <p id="admin-visitor-search-empty" style="display:none;" class="p-4 text-center text-xs text-slate-400">Không tìm thấy người học khớp tên hoặc ngành đã nhập.</p>
                             </div>
                         </div>
