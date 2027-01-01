@@ -141,6 +141,20 @@
         }
         .ny2027-lantern { transform-origin: top center; animation: ny2027Sway 2.8s ease-in-out infinite; }
         .ny2027-lantern-delay { transform-origin: top center; animation: ny2027Sway 3.3s ease-in-out infinite reverse; }
+                .tet-header-lantern {
+            position: absolute;
+            top: 4px;
+            pointer-events: none;
+            user-select: none;
+            z-index: 41;
+            transform-origin: top center;
+            animation: ny2027Sway 3.1s ease-in-out infinite;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.16));
+        }
+        .tet-header-lantern-r {
+            animation-duration: 3.6s;
+            animation-direction: reverse;
+        }
         .ny2027-petal {
             position: fixed;
             top: -24px;
@@ -157,6 +171,48 @@
          THANH TIÊU ĐỀ & NHẬN DIỆN THƯƠNG HIỆU (XANH DƯƠNG - ĐỎ - TRẮNG)
     ====================================================================== -->
     <header id="main-site-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+        <div class="tet-header-lantern left-0 sm:left-0.5 top-0" aria-hidden="true">
+            <svg viewBox="0 0 46 112" class="w-4 sm:w-5 h-auto drop-shadow-xs">
+                <line x1="23" y1="0" x2="23" y2="10" stroke="#facc15" stroke-width="2"/>
+                <!-- Nút thắt Tết -->
+                <path d="M23,8 L31,16 L23,24 L15,16 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.6"/>
+                <circle cx="23" cy="16" r="2.2" fill="#fde047"/>
+                <!-- Dây giữa -->
+                <line x1="23" y1="24" x2="23" y2="86" stroke="#7f1d1d" stroke-width="2"/>
+                <!-- Các quả pháo đỏ viền vàng xen kẽ 2 bên -->
+                <g transform="translate(15,32) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,38) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#b91c1c" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(15,48) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#e11d48" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,54) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(15,64) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#b91c1c" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,70) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#e11d48" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(16,80) rotate(-24)"><rect x="-9" y="-3.8" width="18" height="7.6" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="5" y1="-3.8" x2="5" y2="3.8" stroke="#fde047" stroke-width="1.2"/></g>
+                <!-- Tua rua vàng cuối dây -->
+                <path d="M23,84 L18,104 M23,84 L23,108 M23,84 L28,104" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="23" cy="85" r="3" fill="#fde047"/>
+            </svg>
+        </div>
+        <div class="tet-header-lantern tet-header-lantern-r right-0 sm:right-0.5 top-0" aria-hidden="true">
+            <svg viewBox="0 0 46 112" class="w-4 sm:w-5 h-auto drop-shadow-xs">
+                <line x1="23" y1="0" x2="23" y2="10" stroke="#facc15" stroke-width="2"/>
+                <!-- Nút thắt Tết -->
+                <path d="M23,8 L31,16 L23,24 L15,16 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.6"/>
+                <circle cx="23" cy="16" r="2.2" fill="#fde047"/>
+                <!-- Dây giữa -->
+                <line x1="23" y1="24" x2="23" y2="86" stroke="#7f1d1d" stroke-width="2"/>
+                <!-- Các quả pháo đỏ viền vàng xen kẽ 2 bên -->
+                <g transform="translate(15,32) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,38) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#b91c1c" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(15,48) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#e11d48" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,54) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(15,64) rotate(-28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#b91c1c" stroke="#facc15" stroke-width="1.2"/><line x1="6" y1="-4" x2="6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(31,70) rotate(28)"><rect x="-10" y="-4" width="20" height="8" rx="2" fill="#e11d48" stroke="#facc15" stroke-width="1.2"/><line x1="-6" y1="-4" x2="-6" y2="4" stroke="#fde047" stroke-width="1.2"/></g>
+                <g transform="translate(16,80) rotate(-24)"><rect x="-9" y="-3.8" width="18" height="7.6" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/><line x1="5" y1="-3.8" x2="5" y2="3.8" stroke="#fde047" stroke-width="1.2"/></g>
+                <!-- Tua rua vàng cuối dây -->
+                <path d="M23,84 L18,104 M23,84 L23,108 M23,84 L28,104" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="23" cy="85" r="3" fill="#fde047"/>
+            </svg>
+        </div>
         <div class="h-1 w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500"></div>
         <!-- Thanh tiêu đề mặc định (Ẩn khi đang thi/luyện tập) -->
         <div id="header-normal-bar" class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
@@ -717,7 +773,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2026-12-31-v25-110";
+        const APP_BUILD_VERSION = "2027-01-01-v25-117";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -1206,7 +1262,8 @@
             const isCollapsed = Boolean(state.hofCollapsed);
             return `
                 <div id="subject-hof-board" class="bg-gradient-to-b from-amber-50/40 via-white to-blue-50/40 rounded-2xl border-2 border-amber-300 shadow-sm overflow-hidden">
-                    <div class="px-4 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500 text-white flex flex-wrap items-center justify-between gap-2">
+                    <div class="relative overflow-hidden px-4 py-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500 text-white flex flex-wrap items-center justify-between gap-2">
+                        <svg viewBox="0 0 110 42" class="hidden sm:block pointer-events-none select-none absolute top-0 right-24 w-24 h-auto opacity-95" aria-hidden="true"><path d="M2,8 Q34,18 68,20 Q88,21 106,12" stroke="#451a03" stroke-width="2" fill="none" stroke-linecap="round"/><g transform="translate(28,15) scale(0.68)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><g transform="translate(58,19) scale(0.64)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g><g transform="translate(84,16) scale(0.58)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g></svg>
                         <div class="flex items-center gap-2">
                             <div class="w-7 h-7 rounded-lg bg-white/20 text-amber-200 flex items-center justify-center shrink-0">
                                 <i data-lucide="trophy" class="w-4 h-4"></i>
@@ -2594,8 +2651,6 @@
                 folders: Array.isArray(raw.folders) ? raw.folders : INITIAL_SYSTEM_DATA.folders,
                 questions: raw.questions && typeof raw.questions === "object" ? raw.questions : INITIAL_SYSTEM_DATA.questions,
                 questionStats: raw.questionStats && typeof raw.questionStats === "object" ? raw.questionStats : {},
-                pldc2025ResultNotice: typeof raw.pldc2025ResultNotice === "string" ? raw.pldc2025ResultNotice : "",
-                pldc2025ResultNoticeLink: typeof raw.pldc2025ResultNoticeLink === "string" ? raw.pldc2025ResultNoticeLink : "",
                 profileResetMap: raw.profileResetMap && typeof raw.profileResetMap === "object" ? raw.profileResetMap : {}
             };
         }
@@ -3048,8 +3103,27 @@
 
             return `
                 <div class="space-y-4 screen-enter">
-                    <div class="rounded-2xl border border-blue-200/70 shadow-sm overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-500 to-rose-500 text-white">
-                        <div class="p-5 sm:p-6">
+                    <div class="relative rounded-2xl border border-blue-200/70 shadow-sm overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-500 to-rose-500 text-white">
+                        <!-- Trang trí Tết: cành mai vàng (góc phải trên) & cành đào hồng (góc phải dưới) — giữ nguyên màu nền & chữ gốc -->
+                        <svg viewBox="0 0 150 120" class="w-28 sm:w-40 h-auto absolute -top-2 -right-2 pointer-events-none opacity-95" aria-hidden="true">
+                            <path d="M154,14 Q108,28 62,48 Q38,58 18,74" stroke="#451a03" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+                            <path d="M122,24 Q102,8 82,12" stroke="#451a03" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                            <g transform="translate(116,24)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(88,16) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(74,44) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <g transform="translate(46,58) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                            <circle cx="100" cy="36" r="3.2" fill="#4ade80"/><circle cx="60" cy="38" r="2.8" fill="#86efac"/>
+                        </svg>
+                        <svg viewBox="0 0 130 95" class="z-20 w-24 sm:w-32 h-auto absolute -bottom-2 -left-1 pointer-events-none opacity-100" aria-hidden="true">
+                            <path d="M-6,84 Q34,68 74,56 Q96,49 116,38" stroke="#4c0519" stroke-width="4" fill="none" stroke-linecap="round"/>
+                            <path d="M30,70 Q48,82 68,78" stroke="#4c0519" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+                            <g transform="translate(30,68)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(64,58) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(94,46) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <g transform="translate(56,78) scale(0.75)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                            <circle cx="46" cy="56" r="3" fill="#4ade80"/>
+                        </svg>
+                        <div class="relative z-10 p-5 pb-12 sm:p-6 sm:pb-12">
                             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                                 <div class="max-w-2xl space-y-2">
                                     <h1 class="text-xl sm:text-3xl font-black tracking-tight leading-tight text-white">
@@ -3257,7 +3331,8 @@
                     const rangeLabel = chap.rangeText ? chap.rangeText : `${validCount} câu hỏi`;
                     const isBlueRow = idx % 2 === 0;
                     return `
-                        <div class="bg-white rounded-2xl border-2 ${isBlueRow ? 'border-blue-100 hover:border-blue-600' : 'border-red-100 hover:border-red-600'} p-4 sm:p-5 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="relative overflow-hidden bg-white rounded-2xl border-2 ${isBlueRow ? 'border-blue-100 hover:border-blue-600' : 'border-red-100 hover:border-red-600'} p-4 pt-8 sm:p-5 sm:pt-8 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            ${isBlueRow ? `<svg viewBox="0 0 96 42" class="pointer-events-none select-none absolute top-0 left-0 w-24 h-auto" aria-hidden="true"><path d="M-4,6 Q28,16 58,20 Q74,22 88,16" stroke="#451a03" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22,12 Q34,4 46,6" stroke="#451a03" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(18,12) scale(0.72)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><g transform="translate(42,10) scale(0.66)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><g transform="translate(64,19) scale(0.62)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><circle cx="32" cy="20" r="2.2" fill="#4ade80"/><circle cx="52" cy="24" r="2" fill="#86efac"/></svg>` : `<svg viewBox="0 0 96 42" class="pointer-events-none select-none absolute top-0 left-0 w-24 h-auto" aria-hidden="true"><path d="M-4,6 Q28,16 58,20 Q74,22 88,16" stroke="#4c0519" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22,12 Q34,4 46,6" stroke="#4c0519" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(18,12) scale(0.72)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g><g transform="translate(42,10) scale(0.66)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g><g transform="translate(64,19) scale(0.62)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g><circle cx="32" cy="20" r="2.2" fill="#4ade80"/><circle cx="52" cy="24" r="2" fill="#86efac"/></svg>`}
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold ${isBlueRow ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}">
@@ -3374,7 +3449,7 @@
                                     <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
                                         <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
                                             <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                                            <span>Cập nhật đáp án và hướng dẫn giải</span>
+                                            <span>Thông báo</span>
                                         </div>
                                         ${(sub.updateNotice || "").trim() ? `
                                             <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(sub.updateNotice)}</div>
@@ -3434,7 +3509,8 @@
                         </div>
 
                         <!-- Đề thi thử kết thúc học phần -->
-                        <div class="bg-gradient-to-r from-amber-50/70 via-white to-rose-50/50 rounded-2xl border-2 border-amber-300 hover:border-amber-400 p-4 sm:p-5 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="relative overflow-hidden bg-gradient-to-r from-amber-50/70 via-white to-rose-50/50 rounded-2xl border-2 border-amber-300 hover:border-amber-400 p-4 pt-8 sm:p-5 sm:pt-8 shadow-xs transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <svg viewBox="0 0 96 42" class="pointer-events-none select-none absolute top-0 left-0 w-24 h-auto" aria-hidden="true"><path d="M-4,6 Q28,16 58,20 Q74,22 88,16" stroke="#451a03" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22,12 Q34,4 46,6" stroke="#451a03" stroke-width="1.6" fill="none" stroke-linecap="round"/><g transform="translate(18,12) scale(0.72)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><g transform="translate(42,10) scale(0.66)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><g transform="translate(64,19) scale(0.62)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g><circle cx="32" cy="20" r="2.2" fill="#4ade80"/><circle cx="52" cy="24" r="2" fill="#86efac"/></svg>
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-amber-600 text-white inline-flex items-center gap-1">
@@ -3989,6 +4065,36 @@
             triggerIconsAndMath(modal);
         }
 
+        function buildSubjectUpdateNoticeCardHTML(sub, chap = null) {
+            if (!sub) return "";
+            const hasChapNotice = Boolean(chap && ((chap.updateNotice || "").trim() || (chap.updateNoticeLink || "").trim()));
+            const src = hasChapNotice ? chap : sub;
+            const noticeText = (src.updateNotice || "").trim();
+            const rawLink = (src.updateNoticeLink || "").trim();
+            if (!noticeText && !rawLink) return "";
+            const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
+            return `
+                <div class="mt-3 bg-blue-50 border border-blue-200 rounded-2xl p-3 sm:p-3.5 shadow-xs space-y-2">
+                    <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
+                        <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span>Thông báo</span>
+                    </div>
+                    ${noticeText ? `
+                        <div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(noticeText)}</div>
+                    ` : ''}
+                    ${safeLink ? `
+                        <div class="pt-0.5">
+                            <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">
+                                <span>Xem chi tiết</span>
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </a>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
         function openChapterModal(subjectId, chapterId) {
             const sub = state.data.subjects.find(s => s.id === subjectId);
             const chap = sub?.chapters?.find(c => c.id === chapterId);
@@ -4013,6 +4119,7 @@
                     <div>Số lượng: <strong>${validCount} câu hỏi</strong></div>
                     <div>Thời gian kiểm tra: <strong>${chap.duration || 15} phút</strong></div>
                 </div>
+                ${buildSubjectUpdateNoticeCardHTML(sub, chap)}
             `;
 
             setPendingMode(null);
@@ -5590,7 +5697,6 @@
 
                     ${res.mode === "mock" ? `<div id="mock-result-lb-slot">${renderMockLeaderboardCardHTML(res)}</div>` : ''}
 
-                    ${renderPldc2025ResultNoticeCardHTML(res)}
 
                     <!-- Thanh thu gọn Bảng đáp án chỉ hiện trên điện thoại -->
                     <div class="lg:hidden sticky top-2 z-20 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden">
@@ -8391,6 +8497,41 @@
                                 </div>
                             </div>
 
+                            ${(sub.chapters && sub.chapters.length > 0) ? (() => {
+                                const selChapId = (state.adminNoticeChapterId && sub.chapters.some(c => c.id === state.adminNoticeChapterId))
+                                    ? state.adminNoticeChapterId
+                                    : sub.chapters[0].id;
+                                const selChap = sub.chapters.find(c => c.id === selChapId) || sub.chapters[0];
+                                return `
+                                <div class="mt-3 bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
+                                    <div>
+                                        <div class="text-xs font-extrabold text-indigo-900">Thông báo riêng cho từng đề (hiển thị trước khi bấm Bắt đầu làm ngay)</div>
+                                        <div class="text-[11px] text-slate-600">Nếu đề có thông báo riêng sẽ ưu tiên hiện thông báo này. Để trống cả văn bản &amp; liên kết để ẩn/quay về mặc định học phần.</div>
+                                    </div>
+                                    <select id="chapter-update-notice-select" onchange="onAdminChapterNoticeSelectChange(this.value)"
+                                        class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+                                        ${sub.chapters.map((c, idx) => `<option value="${escapeHTML(c.id)}" ${c.id === selChap.id ? 'selected' : ''}>Bài ${idx + 1}: ${escapeHTML(c.title || 'Chưa đặt tên')}${((c.updateNotice || '').trim() || (c.updateNoticeLink || '').trim()) ? ' (đã có thông báo)' : ''}</option>`).join('')}
+                                    </select>
+                                    <textarea id="chapter-update-notice-input" rows="2"
+                                        placeholder="Nhập văn bản cập nhật đáp án / hướng dẫn giải cho đề này (để trống nếu không cần)..."
+                                        class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white focus:outline-none focus:border-indigo-500 text-xs text-slate-800">${escapeHTML(selChap.updateNotice || "")}</textarea>
+                                    <input type="url" id="chapter-update-notice-link-input"
+                                        value="${escapeHTML(selChap.updateNoticeLink || "")}"
+                                        placeholder="Chèn liên kết (không bắt buộc — ví dụ: https://drive.google.com/...)"
+                                        class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white focus:outline-none focus:border-indigo-500 text-xs text-slate-800" />
+                                    <div class="flex flex-wrap justify-end gap-2">
+                                        <button type="button" onclick="clearChapterUpdateNotice()"
+                                            class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs transition">
+                                            Xóa thông báo đề
+                                        </button>
+                                        <button type="button" onclick="saveChapterUpdateNotice()"
+                                            class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs transition">
+                                            Lưu thông báo đề
+                                        </button>
+                                    </div>
+                                </div>`;
+                            })() : ''}
+
                             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
                                 <div class="flex items-center justify-between">
                                     <h3 class="font-extrabold text-sm text-slate-900">
@@ -8915,25 +9056,6 @@
                                 Xóa cập nhật
                             </button>
                         </div>
-                        <div class="w-full pt-2.5 mt-1 border-t border-indigo-200/80 space-y-1.5">
-                            <label for="pldc-2025-result-notice-input" class="block text-[11px] font-extrabold text-indigo-900">
-                                Thông báo hiện ra sau khi làm xong đề 2025 - 2026 (PLĐC):
-                            </label>
-                            <textarea id="pldc-2025-result-notice-input" rows="2"
-                                placeholder="Nhập nội dung lưu ý cho thí sinh sau khi nộp đề 2025 - 2026 (để trống nếu muốn ẩn)..."
-                                class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800">${escapeHTML(state.data.pldc2025ResultNotice || "")}</textarea>
-                            <input type="text" id="pldc-2025-result-notice-link-input"
-                                value="${escapeHTML(state.data.pldc2025ResultNoticeLink || "")}"
-                                placeholder="Đường dẫn nút Xem chi tiết (không bắt buộc, ví dụ: https://...)"
-                                class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:outline-none text-xs text-slate-800" />
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10.5px] text-indigo-700">Hỗ trợ xuống dòng, dán link https://... trực tiếp, hoặc [chữ](link). Để trống cả 2 rồi bấm Lưu để ẩn.</span>
-                                <button type="button" onclick="savePldc2025ResultNotice()"
-                                    class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-2xs shrink-0 transition">
-                                    Lưu thông báo
-                                </button>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -9442,6 +9564,42 @@
             sub.updateNotice = "";
             sub.updateNoticeLink = "";
             await saveSystemBundleToCloud("Đã xóa thông báo cập nhật!");
+            renderApp();
+        }
+
+
+        function onAdminChapterNoticeSelectChange(chapterId) {
+            state.adminNoticeChapterId = chapterId;
+            renderApp();
+        }
+
+        async function saveChapterUpdateNotice() {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            if (!sub || !Array.isArray(sub.chapters) || sub.chapters.length === 0) return;
+            const selEl = document.getElementById("chapter-update-notice-select");
+            const chapId = (selEl && selEl.value) || state.adminNoticeChapterId || sub.chapters[0].id;
+            const chap = sub.chapters.find(c => c.id === chapId);
+            if (!chap) return;
+            const input = document.getElementById("chapter-update-notice-input");
+            const linkInput = document.getElementById("chapter-update-notice-link-input");
+            chap.updateNotice = input ? input.value.trim() : "";
+            chap.updateNoticeLink = linkInput ? linkInput.value.trim() : "";
+            state.adminNoticeChapterId = chap.id;
+            await saveSystemBundleToCloud(`Đã lưu thông báo cập nhật cho đề "${chap.title}"!`);
+            renderApp();
+        }
+
+        async function clearChapterUpdateNotice() {
+            const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
+            if (!sub || !Array.isArray(sub.chapters) || sub.chapters.length === 0) return;
+            const selEl = document.getElementById("chapter-update-notice-select");
+            const chapId = (selEl && selEl.value) || state.adminNoticeChapterId || sub.chapters[0].id;
+            const chap = sub.chapters.find(c => c.id === chapId);
+            if (!chap) return;
+            chap.updateNotice = "";
+            chap.updateNoticeLink = "";
+            state.adminNoticeChapterId = chap.id;
+            await saveSystemBundleToCloud(`Đã xóa thông báo riêng của đề "${chap.title}"!`);
             renderApp();
         }
 
@@ -10492,59 +10650,6 @@
             alert(`🗑️ Đã xóa sạch ${removedCount} câu bổ sung (530, 545, 546, 548, 550, 551). Toàn bộ câu gốc khác giữ nguyên 100%!`);
         }
 
-        function isPldc2025ExamResult(res) {
-            if (!res || res.isRetryWrongOnly) return false;
-            const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-            const isPldc = norm(res.subjectName).includes("phap luat dai cuong") || norm(res.subjectId).includes("pldc");
-            return isPldc && _is20252026Label(res.examTitle);
-        }
-
-        function renderPldc2025ResultNoticeCardHTML(res) {
-            if (!isPldc2025ExamResult(res)) return "";
-            const noticeText = String(state.data.pldc2025ResultNotice || "").trim();
-            const rawLink = String(state.data.pldc2025ResultNoticeLink || "").trim();
-            const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
-            if (!noticeText && !safeLink) return "";
-            return `
-                <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
-                    <div class="flex items-center gap-2 text-blue-900 font-extrabold text-xs sm:text-sm">
-                        <i data-lucide="bell-ring" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                        <span>Lưu ý</span>
-                    </div>
-                    ${noticeText ? `
-                        <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${formatRichTextHTML(noticeText)}</div>
-                    ` : ''}
-                    ${safeLink ? `
-                        <div class="pt-0.5">
-                            <a href="${escapeHTML(safeLink)}" target="_blank" rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold shadow-2xs transition">
-                                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                                <span>Xem chi tiết</span>
-                                <i data-lucide="external-link" class="w-3 h-3"></i>
-                            </a>
-                        </div>
-                    ` : ''}
-                </div>
-            `;
-        }
-
-        async function savePldc2025ResultNotice() {
-            if (!state.isAdmin) {
-                showToast("Vui lòng đăng nhập Google Admin trước!", "error");
-                return;
-            }
-            const input = document.getElementById("pldc-2025-result-notice-input");
-            const linkInput = document.getElementById("pldc-2025-result-notice-link-input");
-            if (!input) return;
-            state.data.pldc2025ResultNotice = input.value.trim();
-            state.data.pldc2025ResultNoticeLink = linkInput ? linkInput.value.trim() : "";
-            const hasContent = Boolean(state.data.pldc2025ResultNotice || state.data.pldc2025ResultNoticeLink);
-            await saveSystemBundleToCloud(hasContent
-                ? "Đã lưu mục Lưu ý sau khi làm xong đề PLĐC 2025 - 2026!"
-                : "Đã tắt mục Lưu ý sau khi làm xong đề PLĐC 2025 - 2026!");
-            renderApp();
-        }
-
         async function deleteMockQuestion(sectionId, qId) {
             const sub = state.data.subjects.find(s => s.id === state.adminSelectedSubjectId);
             if (!sub || !sub.mockSections) return;
@@ -11256,6 +11361,7 @@
                     : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-200 flex items-center gap-1.5 transition";
             }
 
+            if (typeof syncTetCornerTrees === 'function') syncTetCornerTrees();
             switch (state.view) {
                 case "subject":
                     root.innerHTML = renderSubjectView();
@@ -11392,7 +11498,6 @@
             applyBatchPatch20261222,
             applyAddPldc2025Six,
             removeAddPldc2025Six,
-            savePldc2025ResultNotice,
             deleteAdminLearner,
             onAdminVisitorSearchInput,
             getTodayDateKeyVN,
@@ -11419,6 +11524,9 @@
             removeSubjectDriveFile,
             saveSubjectUpdateNotice,
             clearSubjectUpdateNotice,
+            onAdminChapterNoticeSelectChange,
+            saveChapterUpdateNotice,
+            clearChapterUpdateNotice,
             setAdminChapSelectMode,
             startEditChapter,
             toggleChapQuestionSelection,
@@ -11856,6 +11964,97 @@
             showNewYear2027Popup(true);
         }
 
+
+        function syncTetCornerTrees() {
+            let wrap = document.getElementById("tet-corner-trees");
+            const shouldShow = state.view !== "exam" && state.view !== "admin";
+            if (!shouldShow) {
+                if (wrap) wrap.style.display = "none";
+                return;
+            }
+            if (wrap) {
+                wrap.style.display = "block";
+                return;
+            }
+            wrap = document.createElement("div");
+            wrap.id = "tet-corner-trees";
+            wrap.setAttribute("aria-hidden", "true");
+            wrap.innerHTML = `
+                <!-- Cây hoa mai vàng góc dưới trái (chỉ hiện màn rộng để không che nội dung) -->
+                <div class="hidden xl:block fixed bottom-0 left-1 z-20 pointer-events-none select-none w-36">
+                    <svg viewBox="0 0 140 190" class="w-full h-auto drop-shadow-md">
+                        <!-- Tán & cành mai -->
+                        <path d="M70,138 Q66,108 58,82 Q44,62 24,52" stroke="#451a03" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                        <path d="M62,102 Q84,84 108,68" stroke="#451a03" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        <path d="M58,84 Q72,56 76,30" stroke="#451a03" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+                        <path d="M66,76 Q46,68 32,76" stroke="#451a03" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M84,84 Q104,92 118,86" stroke="#451a03" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                        <!-- Bao lì xì treo trên cành -->
+                        <g transform="translate(96,92)">
+                            <line x1="0" y1="-12" x2="0" y2="0" stroke="#b91c1c" stroke-width="1.5"/>
+                            <rect x="-6" y="0" width="12" height="17" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
+                            <circle cx="0" cy="8" r="2.5" fill="#fde047"/>
+                        </g>
+                        <g transform="translate(34,78)">
+                            <line x1="0" y1="-10" x2="0" y2="0" stroke="#b91c1c" stroke-width="1.5"/>
+                            <rect x="-5" y="0" width="10" height="15" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
+                            <circle cx="0" cy="7" r="2" fill="#fde047"/>
+                        </g>
+                        <!-- Hoa mai vàng -->
+                        <g transform="translate(76,30)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(26,52) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(50,58) scale(1.05)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(108,68) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(86,54) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(46,84) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(76,78) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <g transform="translate(116,86) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
+                        <circle cx="64" cy="46" r="3" fill="#4ade80"/><circle cx="94" cy="64" r="3" fill="#86efac"/>
+                        <!-- Chậu cây đỏ viền vàng -->
+                        <path d="M40,138 L100,138 L92,182 L48,182 Z" fill="#b91c1c" stroke="#facc15" stroke-width="2.5"/>
+                        <rect x="36" y="132" width="68" height="10" rx="4" fill="#dc2626" stroke="#fde047" stroke-width="2"/>
+                        <circle cx="70" cy="160" r="7" fill="#facc15" opacity="0.9"/>
+                    </svg>
+                </div>
+                <!-- Cây hoa đào hồng góc dưới phải (chỉ hiện màn rộng để không che nội dung) -->
+                <div class="hidden xl:block fixed bottom-0 right-1 z-20 pointer-events-none select-none w-36">
+                    <svg viewBox="0 0 140 190" class="w-full h-auto drop-shadow-md">
+                        <path d="M70,138 Q74,108 82,82 Q96,62 116,52" stroke="#4c0519" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                        <path d="M78,102 Q56,84 32,68" stroke="#4c0519" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                        <path d="M82,84 Q68,56 64,30" stroke="#4c0519" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+                        <path d="M74,76 Q94,68 108,76" stroke="#4c0519" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        <path d="M56,84 Q36,92 22,86" stroke="#4c0519" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+                        <!-- Đèn lồng nhỏ treo trên cành -->
+                        <g transform="translate(42,92)">
+                            <line x1="0" y1="-12" x2="0" y2="0" stroke="#9f1239" stroke-width="1.5"/>
+                            <ellipse cx="0" cy="8" rx="7" ry="6" fill="#e11d48" stroke="#fde047" stroke-width="1.2"/>
+                            <line x1="0" y1="14" x2="0" y2="21" stroke="#facc15" stroke-width="1.8"/>
+                        </g>
+                        <g transform="translate(106,78)">
+                            <line x1="0" y1="-10" x2="0" y2="0" stroke="#9f1239" stroke-width="1.5"/>
+                            <rect x="-5" y="0" width="10" height="15" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
+                            <circle cx="0" cy="7" r="2" fill="#fde047"/>
+                        </g>
+                        <!-- Hoa đào hồng -->
+                        <g transform="translate(64,30)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(114,52) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(90,58) scale(1.05)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(32,68) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(54,54) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(94,84) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(64,78) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <g transform="translate(24,86) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
+                        <circle cx="76" cy="46" r="3" fill="#4ade80"/><circle cx="46" cy="64" r="3" fill="#86efac"/>
+                        <!-- Chậu cây đỏ viền vàng -->
+                        <path d="M40,138 L100,138 L92,182 L48,182 Z" fill="#9f1239" stroke="#facc15" stroke-width="2.5"/>
+                        <rect x="36" y="132" width="68" height="10" rx="4" fill="#be123c" stroke="#fde047" stroke-width="2"/>
+                        <circle cx="70" cy="160" r="7" fill="#fde047" opacity="0.9"/>
+                    </svg>
+                </div>
+            `;
+            document.body.appendChild(wrap);
+        }
+
         function initNewYear2027Celebration() {
             try {
                 const params = new URLSearchParams(window.location.search);
@@ -11913,6 +12112,7 @@
             if (window.lucide) window.lucide.createIcons();
             setupDocumentProtectionListeners();
             bootSystem();
+            syncTetCornerTrees();
             setupNY2027AudioPreUnlock();
             initNewYear2027Celebration();
         });
