@@ -773,7 +773,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-117";
+        const APP_BUILD_VERSION = "2027-01-01-v25-118";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -11361,7 +11361,6 @@
                     : "px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-200 flex items-center gap-1.5 transition";
             }
 
-            if (typeof syncTetCornerTrees === 'function') syncTetCornerTrees();
             switch (state.view) {
                 case "subject":
                     root.innerHTML = renderSubjectView();
@@ -11965,96 +11964,6 @@
         }
 
 
-        function syncTetCornerTrees() {
-            let wrap = document.getElementById("tet-corner-trees");
-            const shouldShow = state.view !== "exam" && state.view !== "admin";
-            if (!shouldShow) {
-                if (wrap) wrap.style.display = "none";
-                return;
-            }
-            if (wrap) {
-                wrap.style.display = "block";
-                return;
-            }
-            wrap = document.createElement("div");
-            wrap.id = "tet-corner-trees";
-            wrap.setAttribute("aria-hidden", "true");
-            wrap.innerHTML = `
-                <!-- Cây hoa mai vàng góc dưới trái (chỉ hiện màn rộng để không che nội dung) -->
-                <div class="hidden xl:block fixed bottom-0 left-1 z-20 pointer-events-none select-none w-36">
-                    <svg viewBox="0 0 140 190" class="w-full h-auto drop-shadow-md">
-                        <!-- Tán & cành mai -->
-                        <path d="M70,138 Q66,108 58,82 Q44,62 24,52" stroke="#451a03" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-                        <path d="M62,102 Q84,84 108,68" stroke="#451a03" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-                        <path d="M58,84 Q72,56 76,30" stroke="#451a03" stroke-width="3.8" fill="none" stroke-linecap="round"/>
-                        <path d="M66,76 Q46,68 32,76" stroke="#451a03" stroke-width="3" fill="none" stroke-linecap="round"/>
-                        <path d="M84,84 Q104,92 118,86" stroke="#451a03" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-                        <!-- Bao lì xì treo trên cành -->
-                        <g transform="translate(96,92)">
-                            <line x1="0" y1="-12" x2="0" y2="0" stroke="#b91c1c" stroke-width="1.5"/>
-                            <rect x="-6" y="0" width="12" height="17" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
-                            <circle cx="0" cy="8" r="2.5" fill="#fde047"/>
-                        </g>
-                        <g transform="translate(34,78)">
-                            <line x1="0" y1="-10" x2="0" y2="0" stroke="#b91c1c" stroke-width="1.5"/>
-                            <rect x="-5" y="0" width="10" height="15" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
-                            <circle cx="0" cy="7" r="2" fill="#fde047"/>
-                        </g>
-                        <!-- Hoa mai vàng -->
-                        <g transform="translate(76,30)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(26,52) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(50,58) scale(1.05)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(108,68) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(86,54) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(46,84) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(76,78) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <g transform="translate(116,86) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fde047"/><circle cx="6" cy="-2" r="5" fill="#facc15"/><circle cx="4" cy="5" r="5" fill="#fde047"/><circle cx="-4" cy="5" r="5" fill="#facc15"/><circle cx="-6" cy="-2" r="5" fill="#fde047"/><circle cx="0" cy="0" r="3" fill="#ea580c"/></g>
-                        <circle cx="64" cy="46" r="3" fill="#4ade80"/><circle cx="94" cy="64" r="3" fill="#86efac"/>
-                        <!-- Chậu cây đỏ viền vàng -->
-                        <path d="M40,138 L100,138 L92,182 L48,182 Z" fill="#b91c1c" stroke="#facc15" stroke-width="2.5"/>
-                        <rect x="36" y="132" width="68" height="10" rx="4" fill="#dc2626" stroke="#fde047" stroke-width="2"/>
-                        <circle cx="70" cy="160" r="7" fill="#facc15" opacity="0.9"/>
-                    </svg>
-                </div>
-                <!-- Cây hoa đào hồng góc dưới phải (chỉ hiện màn rộng để không che nội dung) -->
-                <div class="hidden xl:block fixed bottom-0 right-1 z-20 pointer-events-none select-none w-36">
-                    <svg viewBox="0 0 140 190" class="w-full h-auto drop-shadow-md">
-                        <path d="M70,138 Q74,108 82,82 Q96,62 116,52" stroke="#4c0519" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-                        <path d="M78,102 Q56,84 32,68" stroke="#4c0519" stroke-width="4.5" fill="none" stroke-linecap="round"/>
-                        <path d="M82,84 Q68,56 64,30" stroke="#4c0519" stroke-width="3.8" fill="none" stroke-linecap="round"/>
-                        <path d="M74,76 Q94,68 108,76" stroke="#4c0519" stroke-width="3" fill="none" stroke-linecap="round"/>
-                        <path d="M56,84 Q36,92 22,86" stroke="#4c0519" stroke-width="2.8" fill="none" stroke-linecap="round"/>
-                        <!-- Đèn lồng nhỏ treo trên cành -->
-                        <g transform="translate(42,92)">
-                            <line x1="0" y1="-12" x2="0" y2="0" stroke="#9f1239" stroke-width="1.5"/>
-                            <ellipse cx="0" cy="8" rx="7" ry="6" fill="#e11d48" stroke="#fde047" stroke-width="1.2"/>
-                            <line x1="0" y1="14" x2="0" y2="21" stroke="#facc15" stroke-width="1.8"/>
-                        </g>
-                        <g transform="translate(106,78)">
-                            <line x1="0" y1="-10" x2="0" y2="0" stroke="#9f1239" stroke-width="1.5"/>
-                            <rect x="-5" y="0" width="10" height="15" rx="2" fill="#dc2626" stroke="#facc15" stroke-width="1.2"/>
-                            <circle cx="0" cy="7" r="2" fill="#fde047"/>
-                        </g>
-                        <!-- Hoa đào hồng -->
-                        <g transform="translate(64,30)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(114,52) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(90,58) scale(1.05)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(32,68) scale(0.95)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(54,54) scale(0.9)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(94,84) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(64,78) scale(0.85)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <g transform="translate(24,86) scale(0.8)"><circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-2" r="5" fill="#f9a8d4"/><circle cx="4" cy="5" r="5" fill="#fbcfe8"/><circle cx="-4" cy="5" r="5" fill="#f9a8d4"/><circle cx="-6" cy="-2" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#be123c"/></g>
-                        <circle cx="76" cy="46" r="3" fill="#4ade80"/><circle cx="46" cy="64" r="3" fill="#86efac"/>
-                        <!-- Chậu cây đỏ viền vàng -->
-                        <path d="M40,138 L100,138 L92,182 L48,182 Z" fill="#9f1239" stroke="#facc15" stroke-width="2.5"/>
-                        <rect x="36" y="132" width="68" height="10" rx="4" fill="#be123c" stroke="#fde047" stroke-width="2"/>
-                        <circle cx="70" cy="160" r="7" fill="#fde047" opacity="0.9"/>
-                    </svg>
-                </div>
-            `;
-            document.body.appendChild(wrap);
-        }
-
         function initNewYear2027Celebration() {
             try {
                 const params = new URLSearchParams(window.location.search);
@@ -12112,7 +12021,6 @@
             if (window.lucide) window.lucide.createIcons();
             setupDocumentProtectionListeners();
             bootSystem();
-            syncTetCornerTrees();
             setupNY2027AudioPreUnlock();
             initNewYear2027Celebration();
         });
