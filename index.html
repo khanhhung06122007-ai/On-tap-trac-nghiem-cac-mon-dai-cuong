@@ -777,7 +777,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-127";
+        const APP_BUILD_VERSION = "2027-01-01-v25-128";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -6780,15 +6780,31 @@
         }
 
         async function signInAdminWithGoogle() {
-            if (!auth) {
-                showToast("Chưa kết nối được Firebase Authentication.", "error");
+            if (!auth || !db) {
+                showToast("Chưa kết nối được Firebase Authentication / Firestore.", "error");
                 return;
             }
             try {
                 try { await setPersistence(auth, inMemoryPersistence); } catch (e) {}
                 const res = await signInWithPopup(auth, googleProvider);
                 const user = res.user;
-                // Kiểm tra quyền ghi thực tế bằng cách đọc meta; mọi lệnh sửa đều do Firestore Rules khóa chặt ở máy chủ
+                // Xác minh quyền Quản trị viên trực tiếp bằng Firestore Rules (không lộ email admin trong mã nguồn)
+                try {
+                    await setDoc(doc(db, "lt560_config", "admin_auth_probe"), {
+                        verifiedAt: Date.now()
+                    }, { merge: true });
+                } catch (permErr) {
+                    try { await signOut(auth); } catch (e) {}
+                    state.isAdmin = false;
+                    state.adminUserEmail = "";
+                    sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+                    if (permErr && (permErr.code === "permission-denied" || String(permErr.message || "").toLowerCase().includes("permission"))) {
+                        showToast(`Tài khoản ${user.email || "Google"} không có quyền Quản trị viên!`, "error");
+                    } else {
+                        showToast("Không thể xác minh quyền Quản trị viên trên máy chủ. Vui lòng thử lại!", "error");
+                    }
+                    return;
+                }
                 state.isAdmin = true;
                 state.adminUserEmail = user.email || "";
                 closeAdminPinModal();
@@ -12513,7 +12529,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-127";
+        const APP_BUILD_VERSION = "2027-01-01-v25-128";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -18516,15 +18532,31 @@
         }
 
         async function signInAdminWithGoogle() {
-            if (!auth) {
-                showToast("Chưa kết nối được Firebase Authentication.", "error");
+            if (!auth || !db) {
+                showToast("Chưa kết nối được Firebase Authentication / Firestore.", "error");
                 return;
             }
             try {
                 try { await setPersistence(auth, inMemoryPersistence); } catch (e) {}
                 const res = await signInWithPopup(auth, googleProvider);
                 const user = res.user;
-                // Kiểm tra quyền ghi thực tế bằng cách đọc meta; mọi lệnh sửa đều do Firestore Rules khóa chặt ở máy chủ
+                // Xác minh quyền Quản trị viên trực tiếp bằng Firestore Rules (không lộ email admin trong mã nguồn)
+                try {
+                    await setDoc(doc(db, "lt560_config", "admin_auth_probe"), {
+                        verifiedAt: Date.now()
+                    }, { merge: true });
+                } catch (permErr) {
+                    try { await signOut(auth); } catch (e) {}
+                    state.isAdmin = false;
+                    state.adminUserEmail = "";
+                    sessionStorage.removeItem(LOCAL_KEYS.ADMIN_SESSION);
+                    if (permErr && (permErr.code === "permission-denied" || String(permErr.message || "").toLowerCase().includes("permission"))) {
+                        showToast(`Tài khoản ${user.email || "Google"} không có quyền Quản trị viên!`, "error");
+                    } else {
+                        showToast("Không thể xác minh quyền Quản trị viên trên máy chủ. Vui lòng thử lại!", "error");
+                    }
+                    return;
+                }
                 state.isAdmin = true;
                 state.adminUserEmail = user.email || "";
                 closeAdminPinModal();
