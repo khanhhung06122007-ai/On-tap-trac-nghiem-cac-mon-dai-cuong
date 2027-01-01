@@ -291,8 +291,8 @@
          MODAL 1: CHỌN CHẾ ĐỘ & THỨ TỰ CHO BÀI LUYỆN TẬP / KIỂM TRA CHƯƠNG
     ====================================================================== -->
     <div id="start-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden screen-enter">
-            <div class="bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-400 px-5 py-3.5 text-white flex items-center justify-between gap-2">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden screen-enter">
+            <div class="shrink-0 bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-400 px-5 py-3.5 text-white flex items-center justify-between gap-2">
                 <div class="min-w-0">
                     <span id="modal-exam-badge" class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">Học phần</span>
                     <h3 id="modal-exam-title" class="font-extrabold text-base mt-1 truncate">Tên bài luyện tập</h3>
@@ -302,7 +302,7 @@
                 </button>
             </div>
 
-            <div class="p-5 space-y-4">
+            <div class="p-5 space-y-4 overflow-y-auto flex-1">
                 <div id="modal-exam-info" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium"></div>
 
                 <div class="space-y-2">
@@ -773,7 +773,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-118";
+        const APP_BUILD_VERSION = "2027-01-01-v25-119";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4066,11 +4066,9 @@
         }
 
         function buildSubjectUpdateNoticeCardHTML(sub, chap = null) {
-            if (!sub) return "";
-            const hasChapNotice = Boolean(chap && ((chap.updateNotice || "").trim() || (chap.updateNoticeLink || "").trim()));
-            const src = hasChapNotice ? chap : sub;
-            const noticeText = (src.updateNotice || "").trim();
-            const rawLink = (src.updateNoticeLink || "").trim();
+            if (!chap) return "";
+            const noticeText = (chap.updateNotice || "").trim();
+            const rawLink = (chap.updateNoticeLink || "").trim();
             if (!noticeText && !rawLink) return "";
             const safeLink = rawLink ? (/^https?:\/\//i.test(rawLink) ? rawLink : ("https://" + rawLink)) : "";
             return `
@@ -8506,7 +8504,7 @@
                                 <div class="mt-3 bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
                                     <div>
                                         <div class="text-xs font-extrabold text-indigo-900">Thông báo riêng cho từng đề (hiển thị trước khi bấm Bắt đầu làm ngay)</div>
-                                        <div class="text-[11px] text-slate-600">Nếu đề có thông báo riêng sẽ ưu tiên hiện thông báo này. Để trống cả văn bản &amp; liên kết để ẩn/quay về mặc định học phần.</div>
+                                        <div class="text-[11px] text-slate-600">Chỉ hiện trong cửa sổ bắt đầu của đúng đề này. Đề nào để trống cả văn bản &amp; liên kết thì sẽ không hiện thông báo.</div>
                                     </div>
                                     <select id="chapter-update-notice-select" onchange="onAdminChapterNoticeSelectChange(this.value)"
                                         class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
