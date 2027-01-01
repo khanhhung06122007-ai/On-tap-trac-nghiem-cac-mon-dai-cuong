@@ -777,7 +777,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-125";
+        const APP_BUILD_VERSION = "2027-01-01-v25-127";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -3988,9 +3988,16 @@
             document.getElementById("modal-exam-title").textContent = cleanFilter
                 ? `Cần ôn lại: ${cleanFilter}`
                 : "Các câu cần ôn lại";
-            document.getElementById("modal-exam-meta").textContent = `${starredIds.length} câu đã đánh dấu`;
-            document.getElementById("modal-mode-buttons")?.classList.remove("hidden");
-            resetChapterModalUI();
+            document.getElementById("modal-exam-info").innerHTML = `
+                <div class="space-y-1">
+                    <div>Nội dung: <strong>${cleanFilter ? escapeHTML(cleanFilter) : "Toàn bộ câu đã đánh dấu ôn lại của học phần"}</strong></div>
+                    <div>Số lượng: <strong>${starredIds.length} câu hỏi</strong></div>
+                    <div>Thời gian làm bài: <strong>Không giới hạn</strong></div>
+                </div>
+            `;
+            setPendingMode(null);
+            setPendingExamLayout(null);
+            setPendingShuffle(null);
             const modal = document.getElementById("start-modal");
             if (modal) {
                 modal.classList.remove("hidden");
@@ -4055,7 +4062,7 @@
             document.getElementById("modal-exam-info").innerHTML = `
                 <div class="space-y-1">
                     <div>Nội dung: <strong>${cleanFilter ? `Các câu đã làm sai của đề này (${wrongIds.length} câu)` : `Các câu đã làm sai (${wrongIds.length} câu)`}</strong></div>
-                    <div>Thời gian kiểm tra: <strong>${Math.max(5, wrongIds.length)} phút</strong></div>
+                    <div>Thời gian làm bài: <strong>Không giới hạn</strong></div>
                 </div>
             `;
 
@@ -4289,7 +4296,7 @@
                     showToast("Bạn chưa đánh dấu câu hỏi nào cần ôn lại!", "info");
                     return;
                 }
-                durationMinutes = Math.max(5, selectedQuestionIds.length);
+                durationMinutes = 0;
                 isRetryWrongOnly = true;
             } else if (target.type === "wrong_bank") {
                 if (target.filterExamName) {
@@ -4307,7 +4314,7 @@
                     showToast("Bạn chưa có câu nào làm sai cần ôn lại!", "info");
                     return;
                 }
-                durationMinutes = Math.max(5, selectedQuestionIds.length);
+                durationMinutes = 0;
                 isRetryWrongOnly = true;
             } else {
                 const chap = sub.chapters?.find(c => c.id === target.chapterId);
@@ -4404,6 +4411,14 @@
                 state.timerInterval = setInterval(() => {
                     if (!state.session) return;
                     state.session.elapsedSeconds++;
+                    if (!state.session.durationSeconds || state.session.durationSeconds <= 0) {
+                        const timerEl = document.getElementById("session-timer-display");
+                        if (timerEl) {
+                            timerEl.textContent = "∞";
+                            timerEl.classList.remove("text-red-600", "animate-pulse");
+                        }
+                        return;
+                    }
                     state.session.remainingSeconds--;
                     const formattedRem = formatSeconds(Math.max(0, state.session.remainingSeconds));
                     const timerEl = document.getElementById("session-timer-display");
@@ -4948,7 +4963,7 @@
                                     <div class="p-2 rounded-xl bg-red-50/80 border border-red-100 text-center">
                                         <div class="text-[10px] font-bold text-red-600 uppercase">Còn lại</div>
                                         <div id="session-timer-display" class="text-xs sm:text-sm font-black font-mono text-red-700 mt-0.5">
-                                            ${formatSeconds(s.remainingSeconds)}
+                                            ${(!s.durationSeconds || s.durationSeconds <= 0) ? '∞' : formatSeconds(s.remainingSeconds)}
                                         </div>
                                     </div>
                                 </div>
@@ -5162,7 +5177,7 @@
                                     <div class="p-2 rounded-xl bg-red-50/80 border border-red-100 text-center">
                                         <div class="text-[10px] font-bold text-red-600 uppercase">Còn lại</div>
                                         <div id="session-timer-display" class="text-xs sm:text-sm font-black font-mono text-red-700 mt-0.5">
-                                            ${formatSeconds(s.remainingSeconds)}
+                                            ${(!s.durationSeconds || s.durationSeconds <= 0) ? '∞' : formatSeconds(s.remainingSeconds)}
                                         </div>
                                     </div>
                                 </div>
@@ -12498,7 +12513,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-125";
+        const APP_BUILD_VERSION = "2027-01-01-v25-127";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -15709,9 +15724,16 @@
             document.getElementById("modal-exam-title").textContent = cleanFilter
                 ? `Cần ôn lại: ${cleanFilter}`
                 : "Các câu cần ôn lại";
-            document.getElementById("modal-exam-meta").textContent = `${starredIds.length} câu đã đánh dấu`;
-            document.getElementById("modal-mode-buttons")?.classList.remove("hidden");
-            resetChapterModalUI();
+            document.getElementById("modal-exam-info").innerHTML = `
+                <div class="space-y-1">
+                    <div>Nội dung: <strong>${cleanFilter ? escapeHTML(cleanFilter) : "Toàn bộ câu đã đánh dấu ôn lại của học phần"}</strong></div>
+                    <div>Số lượng: <strong>${starredIds.length} câu hỏi</strong></div>
+                    <div>Thời gian làm bài: <strong>Không giới hạn</strong></div>
+                </div>
+            `;
+            setPendingMode(null);
+            setPendingExamLayout(null);
+            setPendingShuffle(null);
             const modal = document.getElementById("start-modal");
             if (modal) {
                 modal.classList.remove("hidden");
@@ -15776,7 +15798,7 @@
             document.getElementById("modal-exam-info").innerHTML = `
                 <div class="space-y-1">
                     <div>Nội dung: <strong>${cleanFilter ? `Các câu đã làm sai của đề này (${wrongIds.length} câu)` : `Các câu đã làm sai (${wrongIds.length} câu)`}</strong></div>
-                    <div>Thời gian kiểm tra: <strong>${Math.max(5, wrongIds.length)} phút</strong></div>
+                    <div>Thời gian làm bài: <strong>Không giới hạn</strong></div>
                 </div>
             `;
 
@@ -16010,7 +16032,7 @@
                     showToast("Bạn chưa đánh dấu câu hỏi nào cần ôn lại!", "info");
                     return;
                 }
-                durationMinutes = Math.max(5, selectedQuestionIds.length);
+                durationMinutes = 0;
                 isRetryWrongOnly = true;
             } else if (target.type === "wrong_bank") {
                 if (target.filterExamName) {
@@ -16028,7 +16050,7 @@
                     showToast("Bạn chưa có câu nào làm sai cần ôn lại!", "info");
                     return;
                 }
-                durationMinutes = Math.max(5, selectedQuestionIds.length);
+                durationMinutes = 0;
                 isRetryWrongOnly = true;
             } else {
                 const chap = sub.chapters?.find(c => c.id === target.chapterId);
@@ -16125,6 +16147,14 @@
                 state.timerInterval = setInterval(() => {
                     if (!state.session) return;
                     state.session.elapsedSeconds++;
+                    if (!state.session.durationSeconds || state.session.durationSeconds <= 0) {
+                        const timerEl = document.getElementById("session-timer-display");
+                        if (timerEl) {
+                            timerEl.textContent = "∞";
+                            timerEl.classList.remove("text-red-600", "animate-pulse");
+                        }
+                        return;
+                    }
                     state.session.remainingSeconds--;
                     const formattedRem = formatSeconds(Math.max(0, state.session.remainingSeconds));
                     const timerEl = document.getElementById("session-timer-display");
@@ -16669,7 +16699,7 @@
                                     <div class="p-2 rounded-xl bg-red-50/80 border border-red-100 text-center">
                                         <div class="text-[10px] font-bold text-red-600 uppercase">Còn lại</div>
                                         <div id="session-timer-display" class="text-xs sm:text-sm font-black font-mono text-red-700 mt-0.5">
-                                            ${formatSeconds(s.remainingSeconds)}
+                                            ${(!s.durationSeconds || s.durationSeconds <= 0) ? '∞' : formatSeconds(s.remainingSeconds)}
                                         </div>
                                     </div>
                                 </div>
@@ -16883,7 +16913,7 @@
                                     <div class="p-2 rounded-xl bg-red-50/80 border border-red-100 text-center">
                                         <div class="text-[10px] font-bold text-red-600 uppercase">Còn lại</div>
                                         <div id="session-timer-display" class="text-xs sm:text-sm font-black font-mono text-red-700 mt-0.5">
-                                            ${formatSeconds(s.remainingSeconds)}
+                                            ${(!s.durationSeconds || s.durationSeconds <= 0) ? '∞' : formatSeconds(s.remainingSeconds)}
                                         </div>
                                     </div>
                                 </div>
