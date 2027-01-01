@@ -167,6 +167,31 @@
             zoom: var(--exam-zoom, 1);
             transform-origin: top left;
         }
+        /* Tối ưu hiệu năng & giảm giật lag trên điện thoại */
+        @media (max-width: 767px) {
+            .tet-header-lantern {
+                display: none !important;
+                animation: none !important;
+                filter: none !important;
+            }
+            #main-site-header {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+                background-color: #ffffff !important;
+            }
+            .backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur, .backdrop-blur-xs {
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
+            }
+            .tree-sway, .tree-pop, .tree-sparkle, .tree-sparkle-delay {
+                animation: none !important;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .tet-header-lantern, .tree-sway, .tree-pop, .tree-sparkle, .tree-sparkle-delay {
+                animation: none !important;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-900 overflow-x-clip">
@@ -175,7 +200,7 @@
          THANH TIÊU ĐỀ & NHẬN DIỆN THƯƠNG HIỆU (XANH DƯƠNG - ĐỎ - TRẮNG)
     ====================================================================== -->
     <header id="main-site-header" class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
-        <div class="tet-header-lantern left-0 sm:left-0.5 top-0" aria-hidden="true">
+        <div class="tet-header-lantern hidden md:block left-0 sm:left-0.5 top-0" aria-hidden="true">
             <svg viewBox="0 0 46 112" class="w-4 sm:w-5 h-auto drop-shadow-xs">
                 <line x1="23" y1="0" x2="23" y2="10" stroke="#facc15" stroke-width="2"/>
                 <!-- Nút thắt Tết -->
@@ -196,7 +221,7 @@
                 <circle cx="23" cy="85" r="3" fill="#fde047"/>
             </svg>
         </div>
-        <div class="tet-header-lantern tet-header-lantern-r right-0 sm:right-0.5 top-0" aria-hidden="true">
+        <div class="tet-header-lantern tet-header-lantern-r hidden md:block right-0 sm:right-0.5 top-0" aria-hidden="true">
             <svg viewBox="0 0 46 112" class="w-4 sm:w-5 h-auto drop-shadow-xs">
                 <line x1="23" y1="0" x2="23" y2="10" stroke="#facc15" stroke-width="2"/>
                 <!-- Nút thắt Tết -->
@@ -777,7 +802,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-128";
+        const APP_BUILD_VERSION = "2027-01-02-v25-129";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -12529,7 +12554,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-128";
+        const APP_BUILD_VERSION = "2027-01-02-v25-129";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
