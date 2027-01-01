@@ -163,6 +163,10 @@
             animation: ny2027PetalFall linear infinite;
             filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));
         }
+            .exam-zoom-target {
+            zoom: var(--exam-zoom, 1);
+            transform-origin: top left;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-900 overflow-x-clip">
@@ -773,7 +777,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-01-v25-122";
+        const APP_BUILD_VERSION = "2027-01-01-v25-124";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -4440,12 +4444,53 @@
         // ===================================================================
         // 9. GIAO DIỆN PHÒNG THI VỪA VẶN 1 MÀN HÌNH + BIỂU ĐỒ TRÒN LỚN + LATEX + ZALO
         // ===================================================================
+        const EXAM_ZOOM_KEY = "lt560_exam_zoom_v1";
+        const EXAM_ZOOM_STEPS = [80, 90, 100, 110, 120, 130, 145];
+
+        function getExamZoomPercent() {
+            try {
+                const v = Number(localStorage.getItem(EXAM_ZOOM_KEY));
+                if (EXAM_ZOOM_STEPS.includes(v)) return v;
+            } catch (e) {}
+            return 100;
+        }
+
+        function applyExamZoom(pct) {
+            const clamped = EXAM_ZOOM_STEPS.includes(pct) ? pct : 100;
+            try { localStorage.setItem(EXAM_ZOOM_KEY, String(clamped)); } catch (e) {}
+            document.documentElement.style.setProperty("--exam-zoom", String(clamped / 100));
+            document.querySelectorAll(".exam-zoom-label").forEach(el => {
+                el.textContent = `${clamped}%`;
+            });
+        }
+
+        function stepExamZoom(delta) {
+            const cur = getExamZoomPercent();
+            const idx = Math.max(0, EXAM_ZOOM_STEPS.indexOf(cur));
+            const nextIdx = Math.max(0, Math.min(EXAM_ZOOM_STEPS.length - 1, idx + delta));
+            applyExamZoom(EXAM_ZOOM_STEPS[nextIdx]);
+        }
+
+        function resetExamZoom() {
+            applyExamZoom(100);
+        }
+
         function buildExamTopActionBarHTML(s, modeBadgeText, rightInfoHTML = "") {
+            const zoomPct = getExamZoomPercent();
+            document.documentElement.style.setProperty("--exam-zoom", String(zoomPct / 100));
             return `
                 <div class="bg-white/95 backdrop-blur-sm rounded-xl border border-slate-200 px-2.5 py-1.5 sm:px-3 sm:py-1.5 shadow-xs flex items-center justify-between gap-2">
                     <h2 class="text-xs font-extrabold text-slate-900 truncate min-w-0 flex-1" title="${escapeHTML(s.examTitle)}">${escapeHTML(s.examTitle)}</h2>
 
                     <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 overflow-hidden shrink-0" title="Thu phóng cỡ chữ và ô câu hỏi">
+                            <button type="button" onclick="stepExamZoom(-1)" aria-label="Thu nhỏ"
+                                class="px-1.5 py-1 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center"><i data-lucide="zoom-out" class="w-3.5 h-3.5"></i></button>
+                            <button type="button" onclick="resetExamZoom()" aria-label="Đặt lại 100%"
+                                class="exam-zoom-label px-1 py-1 text-[10px] font-bold text-slate-500 hover:text-blue-700 hover:bg-slate-100 border-x border-slate-200 transition leading-none min-w-[34px] text-center">${zoomPct}%</button>
+                            <button type="button" onclick="stepExamZoom(1)" aria-label="Phóng to"
+                                class="px-1.5 py-1 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center"><i data-lucide="zoom-in" class="w-3.5 h-3.5"></i></button>
+                        </div>
                         ${rightInfoHTML}
                         <button type="button" onclick="confirmExitSession()"
                             class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shrink-0 transition">
@@ -4662,7 +4707,7 @@
                             style="width: ${pct}%"></div>
                     </div>
 
-                    <div id="practice-question-card" class="bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs">
+                    <div id="practice-question-card" class="exam-zoom-target bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs">
                         ${buildPracticeQuestionCardInnerHTML(s)}
                     </div>
                 </div>
@@ -4874,7 +4919,7 @@
                                 </button>
                             `)}
                         </div>
-                        ${questionsListHTML}
+                        <div class="exam-zoom-target">${questionsListHTML}</div>
                     </div>
 
                     <aside class="w-full lg:w-64 shrink-0 lg:sticky lg:top-3 lg:self-start">
@@ -5083,7 +5128,7 @@
                                 ` : ""}
                             `)}
 
-                            <div id="mock-question-box" class="flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs gap-1.5">
+                            <div id="mock-question-box" class="exam-zoom-target flex flex-col max-h-[calc(100vh-5.5rem)] lg:max-h-[calc(100vh-5.75rem)] bg-gradient-to-br from-white via-blue-50/40 to-slate-50/80 rounded-2xl border-2 border-blue-100 p-3.5 sm:p-4 shadow-xs gap-1.5">
                                 ${buildMockQuestionBoxHTML(s)}
                             </div>
                         </div>
@@ -11431,6 +11476,8 @@
             jumpToMockQuestion,
             confirmReturnToSubject,
             confirmExitSession,
+            stepExamZoom,
+            resetExamZoom,
             confirmSubmitBeforeFinish,
             openWelcomeProfileModal,
             renderProfileAvatarPicker,
