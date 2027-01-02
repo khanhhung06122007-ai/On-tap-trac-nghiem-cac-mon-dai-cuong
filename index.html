@@ -818,8 +818,8 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-02-v25-137";
-        const CACHE_TTL_MS = 10 * 60 * 1000;
+        const APP_BUILD_VERSION = "2027-01-02-v25-140";
+        const CACHE_TTL_MS = 60 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
             CACHE_TIME: "lt560_system_data_cache_ts_v2",
@@ -7131,7 +7131,7 @@
         async function loadCloudSubmissionsOnce(force = false) {
             if (!db || (state.cloudSubmissionsLoaded && !force)) return;
             try {
-                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(1500)));
+                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(50)));
                 const list = [];
                 snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                 list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -7139,7 +7139,7 @@
                 state.cloudSubmissionsLoaded = true;
             } catch (e) {
                 try {
-                    const snap = await getDocs(query(collection(db, "submissions"), limit(1500)));
+                    const snap = await getDocs(query(collection(db, "submissions"), limit(50)));
                     const list = [];
                     snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                     list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -7149,7 +7149,7 @@
             }
         }
 
-        async function loadChapterSubmissions(chapId, limitCount = 300) {
+        async function loadChapterSubmissions(chapId, limitCount = 50) {
             if (!db || !chapId) return;
             if (!state.adminChapterLimitMap) state.adminChapterLimitMap = {};
             if (!state.adminChapterHasMoreMap) state.adminChapterHasMoreMap = {};
@@ -7159,7 +7159,7 @@
                 try {
                     snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), orderBy("timestamp", "desc"), limit(limitCount)));
                 } catch (idxErr) {
-                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(Math.max(limitCount, 1000))));
+                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(limitCount)));
                 }
                 state.adminChapterHasMoreMap[chapId] = snap.size >= limitCount;
                 const mapById = new Map((state.cloudSubmissions || []).map(x => [x.docId, x]));
@@ -7174,8 +7174,8 @@
         }
 
         async function loadMoreChapterSubmissions(chapId) {
-            const cur = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
-            await loadChapterSubmissions(chapId, cur + 300);
+            const cur = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 50;
+            await loadChapterSubmissions(chapId, cur + 50);
             renderApp();
         }
 
@@ -7224,7 +7224,7 @@
             state.adminQuestionsLimit = 30;
             renderApp();
             if (db) {
-                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
+                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 50;
                 await loadChapterSubmissions(chapId, lim);
                 if (state.adminInspectChapterId === chapId) {
                     renderApp();
@@ -7254,7 +7254,7 @@
             renderApp();
         }
 
-        async function loadMockSubmissions(sub, limitCount = 300) {
+        async function loadMockSubmissions(sub, limitCount = 50) {
             if (!db || !sub) return;
             const mockIds = getSubjectMockIds(sub);
             if (!state.adminChapterLimitMap) state.adminChapterLimitMap = {};
@@ -7266,7 +7266,7 @@
                     try {
                         return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), orderBy("timestamp", "desc"), limit(limitCount)));
                     } catch (idxErr) {
-                        return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), limit(Math.max(limitCount, 1000))));
+                        return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), limit(limitCount)));
                     }
                 }));
                 let hasMore = false;
@@ -12615,8 +12615,8 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-02-v25-137";
-        const CACHE_TTL_MS = 10 * 60 * 1000;
+        const APP_BUILD_VERSION = "2027-01-02-v25-140";
+        const CACHE_TTL_MS = 60 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
             CACHE_TIME: "lt560_system_data_cache_ts_v2",
@@ -18928,7 +18928,7 @@
         async function loadCloudSubmissionsOnce(force = false) {
             if (!db || (state.cloudSubmissionsLoaded && !force)) return;
             try {
-                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(1500)));
+                const snap = await getDocs(query(collection(db, "submissions"), orderBy("timestamp", "desc"), limit(50)));
                 const list = [];
                 snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                 list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -18936,7 +18936,7 @@
                 state.cloudSubmissionsLoaded = true;
             } catch (e) {
                 try {
-                    const snap = await getDocs(query(collection(db, "submissions"), limit(1500)));
+                    const snap = await getDocs(query(collection(db, "submissions"), limit(50)));
                     const list = [];
                     snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
                     list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -18946,7 +18946,7 @@
             }
         }
 
-        async function loadChapterSubmissions(chapId, limitCount = 300) {
+        async function loadChapterSubmissions(chapId, limitCount = 50) {
             if (!db || !chapId) return;
             if (!state.adminChapterLimitMap) state.adminChapterLimitMap = {};
             if (!state.adminChapterHasMoreMap) state.adminChapterHasMoreMap = {};
@@ -18956,7 +18956,7 @@
                 try {
                     snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), orderBy("timestamp", "desc"), limit(limitCount)));
                 } catch (idxErr) {
-                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(Math.max(limitCount, 1000))));
+                    snap = await getDocs(query(collection(db, "submissions"), where("examId", "==", chapId), limit(limitCount)));
                 }
                 state.adminChapterHasMoreMap[chapId] = snap.size >= limitCount;
                 const mapById = new Map((state.cloudSubmissions || []).map(x => [x.docId, x]));
@@ -18971,8 +18971,8 @@
         }
 
         async function loadMoreChapterSubmissions(chapId) {
-            const cur = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
-            await loadChapterSubmissions(chapId, cur + 300);
+            const cur = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 50;
+            await loadChapterSubmissions(chapId, cur + 50);
             renderApp();
         }
 
@@ -19021,7 +19021,7 @@
             state.adminQuestionsLimit = 30;
             renderApp();
             if (db) {
-                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 300;
+                const lim = (state.adminChapterLimitMap && state.adminChapterLimitMap[chapId]) || 50;
                 await loadChapterSubmissions(chapId, lim);
                 if (state.adminInspectChapterId === chapId) {
                     renderApp();
@@ -19051,7 +19051,7 @@
             renderApp();
         }
 
-        async function loadMockSubmissions(sub, limitCount = 300) {
+        async function loadMockSubmissions(sub, limitCount = 50) {
             if (!db || !sub) return;
             const mockIds = getSubjectMockIds(sub);
             if (!state.adminChapterLimitMap) state.adminChapterLimitMap = {};
@@ -19063,7 +19063,7 @@
                     try {
                         return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), orderBy("timestamp", "desc"), limit(limitCount)));
                     } catch (idxErr) {
-                        return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), limit(Math.max(limitCount, 1000))));
+                        return await getDocs(query(collection(db, "submissions"), where("examId", "==", eid), limit(limitCount)));
                     }
                 }));
                 let hasMore = false;
