@@ -167,8 +167,24 @@
             zoom: var(--exam-zoom, 1);
             transform-origin: top left;
         }
-        /* Tối ưu hiệu năng & giảm giật lag trên điện thoại */
+        /* Tối ưu hiệu năng, giảm giật lag & thu gọn tỷ lệ giao diện CHỈ trên điện thoại */
         @media (max-width: 767px) {
+            html {
+                font-size: 13px;
+            }
+            #header-normal-bar {
+                padding-top: 0.45rem !important;
+                padding-bottom: 0.45rem !important;
+                gap: 0.35rem !important;
+            }
+            #brand-logo-box {
+                width: 2.3rem !important;
+                height: 2.3rem !important;
+            }
+            #app-root {
+                padding-top: 0.6rem !important;
+                padding-bottom: 1rem !important;
+            }
             .tet-header-lantern {
                 display: none !important;
                 animation: none !important;
@@ -802,7 +818,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-02-v25-129";
+        const APP_BUILD_VERSION = "2027-01-02-v25-130";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
@@ -12554,7 +12570,7 @@
         // ===================================================================
         // 3. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & CACHE TỐI ƯU 4.000 LƯỢT/NGÀY
         // ===================================================================
-        const APP_BUILD_VERSION = "2027-01-02-v25-129";
+        const APP_BUILD_VERSION = "2027-01-02-v25-130";
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const LOCAL_KEYS = {
             DATA_CACHE: "lt560_system_data_cache_v2",
